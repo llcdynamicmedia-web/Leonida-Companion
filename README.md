@@ -10,7 +10,7 @@ There are no accounts; progress stays on the device. External reference thumbnai
 
 **Live site:** https://llcdynamicmedia-web.github.io/leonida-companion/
 
-> Fan-made guide, not affiliated with Rockstar Games or Take-Two Interactive. Reference thumbnails are displayed from credited external URLs; images are not stored in this repository.
+> Fan-made guide, not affiliated with Rockstar Games or Take-Two Interactive. Reference thumbnails load from credited external URLs. Chapter banners are bundled for offline use, with credits below.
 
 ## Features
 - **Home:** overall %, current chapter, next recommended task, collection stats and missable warnings.
@@ -90,7 +90,7 @@ The app was tested with Playwright, using iPhone 13 and Pixel 7 emulation. The c
 
 ## Pictures
 
-Cards show pictures from guide sites (mostly PowerPyx captures, plus Rockstar, Beebom and others), listed in `js/webpics.js`. They load from the source site, are credited and link to the source page; nothing is copied into this repo. GTABase images are left out because GTABase blocks other sites from showing them. Each picture can be hidden per phone ("Hide this picture"; More › Pictures › Show them again).
+Cards show pictures from guide sites (mostly PowerPyx captures, plus Rockstar, Beebom and others), listed in `js/webpics.js`. They load from the source site, are credited and link to the source page. GTABase images are left out because GTABase blocks other sites from showing them. Each picture can be hidden per phone ("Hide this picture"; More › Pictures › Show them again).
 
 To change the list: edit `images/manifest.json` (or the CSV), then run `python tools/build_webpics.py`.
 
@@ -113,3 +113,12 @@ python tools/leonida_images.py publish    # only rows with permission=redistribu
 ```
 
 Statuses: VERIFIED_EXACT (can be the main picture), VERIFIED_CONTEXT, OFFICIAL_ARTWORK, NEEDS_REVIEW, REJECTED, MISSING. Only the first three are ever shown. `media-local/` and packs are git-ignored so nothing without redistribution permission is pushed.
+
+
+## Chapter banner image credits
+
+1. Leonida Keys aerial screenshot, Rockstar Games via [GTA BOOM](https://media.gtaboom.com/variants/1920/media/images/a3/fd/State_of_Leonida_-_Leonida_Keys_Image_1.jpg).
+2. Starlet Motel promotional screenshot, Rockstar Games via [iGrandTheftAuto](https://www.igrandtheftauto.com/gta6/images/port-gellhorn-01).
+3. The Cartel Heist gameplay capture by [PowerPyx](https://www.powerpyx.com/gta-6-the-cartel-heist-walkthrough/).
+4. Hotel Dixon and the Vice Beach boardwalk, Rockstar Games trailer frame via [PC Gamer](https://cdn.mos.cms.futurecdn.net/MS7yyZ764EiVuA3ByziuDn.jpg).
+5. Vice City harbor skyline, Rockstar Games promotional screenshot via [AltChar](https://media.altchar.com/prod/images/gm_featured_image/06332c0dcc1e-gta-6-vice-city.jpg).

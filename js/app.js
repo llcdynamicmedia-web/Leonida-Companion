@@ -778,6 +778,7 @@
     var title = locked ? "Hidden until you get here" : esc(ch.title);
     return "<" + tag + ' class="postcard postcard-' + ch.n + (locked ? " locked" : "") + '"' +
       (href ? ' href="' + href + '"' : "") + ">" + scene(ch.n) +
+      (locked ? "" : '<img class="pc-art" src="images/chapters/chapter-' + ch.n + '.webp" alt="" decoding="async">') +
       '<div class="pc-in"><div class="pc-meta"><span>Chapter ' + ch.n + '</span>' +
       (locked ? "" : '<span class="place">' + esc(ch.area) + "</span>") + "</div>" +
       "<" + titleTag + ' class="pc-title' + (href ? "" : " ct") + '">' + title + "</" + titleTag + ">" +

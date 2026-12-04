@@ -72,13 +72,19 @@ h3{font-size:17px;margin:14px 0 6px}
 .postcard-3 { --ink: #211027; --tint: #ff91bf; }
 .postcard-4 { --ink: #111a31; --tint: #9beaff; }
 .postcard-5 { --ink: #261217; --tint: #ffbf8a; }
-.postcard svg.scene {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.postcard svg.scene,
+.postcard .pc-art {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.postcard .pc-art {object-fit:cover;object-position:center var(--crop-y, 50%)}
+.postcard-1 {--crop-y:55%}
+.postcard-2 {--crop-y:42%}
+.postcard-4 {--crop-y:58%}
+.postcard-5 {--crop-y:48%}
 .postcard::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(104deg, var(--ink) 2%, transparent 100%), linear-gradient(0deg, var(--ink), transparent 64%);
+  background: linear-gradient(102deg, var(--ink), transparent 92%), linear-gradient(0deg, var(--ink), transparent 62%);
 }
 .postcard .pc-in {
   display: grid;
