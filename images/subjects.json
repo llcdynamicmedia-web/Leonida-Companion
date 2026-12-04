@@ -35,7 +35,7 @@
     { "id": "l-coastal-auto", "name": "Coastal Auto Care, Key Lento", "ch": 1, "for": ["v-ganado-retro"] },
     { "id": "l-hamlet-storage", "name": "Hamlet Storage", "ch": 1, "for": ["w-marabunta"] },
     { "id": "l-starlet-motel", "name": "Starlet Motel, Port Gellhorn", "ch": 2, "for": ["a-motel-cards", "a-motel-books", "a-necklace", "a-wyman-dominator", "a-kyle"] },
-    { "id": "l-gellhorn-outfitters", "name": "Gellhorn Outfitters (green weapon locker)", "ch": 2, "for": ["a-pick-up-gun", "w-nachtdurst", "h-old-guns"] },
+    { "id": "l-gellhorn-outfitters", "name": "Gellhorn Outfitters (green weapon locker)", "ch": 2, "for": ["a-pick-up-gun", "w-nachtdurst"] },
     { "id": "l-pearl-house", "name": "Pearl House Hair Salon", "ch": 2, "for": ["a-new-look", "a-weed-front"] },
     { "id": "l-bargain-world", "name": "Bargain World", "ch": 2, "for": ["a-how-do-i-look"] },
     { "id": "l-moses-shop", "name": "Moses' auto shop", "ch": 2, "for": ["c2-moses", "a-moses-cars", "g-pg-station", "a-missing-persons"] },
