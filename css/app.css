@@ -51,18 +51,78 @@ h3{font-size:17px;margin:14px 0 6px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.end{justify-content:flex-end}
 .sub{font-size:14px;font-weight:700;color:var(--mute);margin:22px 4px 8px}
 
-/* ---------- postcard (the one loud thing) ---------- */
-.postcard{position:relative;border-radius:22px;overflow:hidden;margin:0 0 14px;min-height:196px;box-shadow:0 18px 40px -22px rgba(255,92,122,.55);isolation:isolate;display:block;color:#fff;text-decoration:none}
-.postcard svg.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.postcard .pc-in{padding:16px 18px;display:flex;flex-direction:column;min-height:196px}
-.postcard .greet{font:700 15px/1.2 var(--body);color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.postcard .place{font:900 clamp(46px,14vw,74px)/.86 var(--disp);color:#fff;letter-spacing:.5px;margin:4px 0 0;text-shadow:3px 3px 0 rgba(20,11,31,.55);text-wrap:balance}
-.postcard .pc-foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding-top:12px}
-.postcard .pc-title{font-weight:700;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* ---------- chapter banners ---------- */
+.postcard {
+  --ink: #14101f;
+  --tint: #ffc17d;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 22px;
+  margin: 0 0 14px;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+}
+.postcard-2 { --ink: #101f28; --tint: #bdecc8; }
+.postcard-3 { --ink: #211027; --tint: #ff91bf; }
+.postcard-4 { --ink: #111a31; --tint: #9beaff; }
+.postcard-5 { --ink: #261217; --tint: #ffbf8a; }
+.postcard svg.scene {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.postcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(104deg, var(--ink) 2%, transparent 100%), linear-gradient(0deg, var(--ink), transparent 64%);
+}
+.postcard .pc-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: end;
+  gap: 14px 8px;
+  min-height: 220px;
+  padding: clamp(16px, 4.5vw, 34px);
+}
+.pc-meta {
+  grid-column: 1 / -1;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font: 700 13px/1.3 var(--body);
+}
+.pc-meta > :first-child {color:var(--tint);text-transform:uppercase;letter-spacing:.12em}
+.pc-meta .place {border-left:1px solid rgba(255,255,255,.45);padding-left:12px}
+.postcard .pc-title {
+  align-self: center;
+  display: block;
+  max-inline-size: 18ch;
+  min-width: 0;
+  margin: 0;
+  font: 900 clamp(36px, 8.8vw, 82px)/.91 var(--disp);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  letter-spacing: .012em;
+  text-shadow: 0 2px 12px var(--ink), 2px 3px 0 var(--ink);
+}
+.postcard-1 .pc-title {color:#fff1d9;font-style:italic}
+.postcard-2 .pc-title {color:#e8fff0;letter-spacing:.035em}
+.postcard-3 .pc-title {color:#ffe3ef;text-shadow:0 2px 12px var(--ink), 3px 3px 0 #652348}
+.postcard-4 .pc-title {color:#e2faff;font-style:italic;text-shadow:0 2px 12px var(--ink), 3px 3px 0 #264b75}
+.postcard-5 .pc-title {color:#fff0d6;letter-spacing:.026em}
+.postcard .stamp {justify-self:end}
 .stamp{flex:none;background:rgba(20,11,31,.78);border:2px dashed rgba(255,255,255,.5);border-radius:10px;padding:6px 10px;text-align:center;color:#fff}
 .stamp b{display:block;font:900 30px/1 var(--disp)}
 .stamp span{font-size:11.5px;color:var(--mute)}
-.postcard.locked .place{filter:blur(7px)}
+.postcard.locked::before {background:var(--ink);opacity:.84}
+.postcard.locked .pc-title {font-size:clamp(30px, 6.5vw, 56px);font-style:normal}
+@media (min-width: 700px) {.postcard .pc-in {min-height:280px}}
 
 /* road progress bar */
 .road{position:relative;height:12px;border-radius:7px;background:#3a2c45;overflow:hidden;margin:10px 0 6px}
@@ -154,7 +214,6 @@ h3{font-size:17px;margin:14px 0 6px}
 .chtab[aria-current=true] b,.chtab[aria-current=true] span{color:var(--night)}
 .chtab.full span{color:var(--teal)}
 .chapter{display:block}
-.ct{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ponr{display:block;background:rgba(255,92,122,.1);border:1px solid rgba(255,92,122,.35);border-radius:14px;padding:12px 14px;margin:0 0 10px;font-size:15.5px}
 .ponr summary{cursor:pointer;list-style:none;min-height:24px;display:flex;align-items:center;gap:8px}
 .ponr summary::-webkit-details-marker,.tips summary::-webkit-details-marker{display:none}

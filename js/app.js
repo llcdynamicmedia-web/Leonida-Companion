@@ -774,10 +774,14 @@
       '<rect width="400" height="220" fill="#140b1f" opacity=".12"/></svg>';
   }
   function postcard(ch, list, href, locked) {
-    var tag = href ? "a" : "div";
-    return "<" + tag + ' class="postcard' + (locked ? " locked" : "") + '"' + (href ? ' href="' + href + '"' : "") + ">" + scene(ch.n) +
-      '<div class="pc-in"><span class="greet">Greetings from</span><span class="place">' + esc(ch.area) + "</span>" +
-      '<div class="pc-foot"><span class="pc-title">Chapter ' + ch.n + (locked ? "" : ": " + esc(ch.title)) + '</span><span class="stamp"><b>' + pct(list) + '%</b><span>done</span></span></div></div></' + tag + ">";
+    var tag = href ? "a" : "div", titleTag = href ? "span" : "h2";
+    var title = locked ? "Hidden until you get here" : esc(ch.title);
+    return "<" + tag + ' class="postcard postcard-' + ch.n + (locked ? " locked" : "") + '"' +
+      (href ? ' href="' + href + '"' : "") + ">" + scene(ch.n) +
+      '<div class="pc-in"><div class="pc-meta"><span>Chapter ' + ch.n + '</span>' +
+      (locked ? "" : '<span class="place">' + esc(ch.area) + "</span>") + "</div>" +
+      "<" + titleTag + ' class="pc-title' + (href ? "" : " ct") + '">' + title + "</" + titleTag + ">" +
+      '<span class="stamp"><b>' + pct(list) + '%</b><span>done</span></span></div></' + tag + ">";
   }
   function road(p) { return '<div class="road" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><i style="width:' + p + '%"></i></div>'; }
 
@@ -834,7 +838,7 @@
     var before = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && !PL[x.id] && (x.miss || x.cat === "side" || x.cat === "robbery"); });
     var hidden = isSpoiler({ ch: ch.n, id: "_" });
     var nextUp = ms.filter(function (m) { return !S.done[m.id]; })[0];
-    h += '<section class="chapter" id="ch' + ch.n + '"><span class="ct">' + (hidden ? "Hidden until you get here" : esc(ch.title)) + "</span>";
+    h += '<section class="chapter" id="ch' + ch.n + '">';
     h += postcard(ch, ms, "", hidden);
     if (hidden) {
       h += '<section class="panel"><h2>No spoilers yet</h2><p class="small" style="margin-top:0">You haven\'t reached Chapter ' + ch.n + ' yet, so its missions are hidden.</p><button class="btn ghost" data-act="revealch" data-ch="' + ch.n + '">Show Chapter ' + ch.n + "</button></section>";
