@@ -69,8 +69,8 @@
   /* ---------- small helpers ---------- */
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/></svg>';
   function chLabel(n) { return n ? "Ch " + n : "Any time"; }
-  function badges(x) {
-    var b = '<span class="b ch">' + chLabel(x.ch) + "</span>";
+  function badges(x, inStory) {
+    var b = inStory ? "" : '<span class="b ch">' + chLabel(x.ch) + "</span>";
     if (x.miss === "hard") b += '<span class="b miss">Missable</span>';
     if (x.miss === "soft") b += '<span class="b soft">May close</span>';
     if (x.status === "reported") b += '<span class="b unv">Unverified</span>';
@@ -89,16 +89,20 @@
     var details = "";
     if (x.where) details += "<dt>Where</dt><dd>" + esc(x.where) + "</dd>";
     if (x.how && x.kind !== "mission") details += "<dt>How</dt><dd>" + esc(x.how) + "</dd>";
-    if (x.kind === "mission") details += "<dt>Chapter</dt><dd>Chapter " + x.ch + " · " + esc(CHS[x.ch - 1].title) + "</dd>";
+    if (x.kind === "mission") details += "<dt>Chapter</dt><dd>Chapter " + x.ch + ": " + esc(CHS[x.ch - 1].title) + "</dd>";
     if (x.keep) details += "<dt>Keep it</dt><dd>" + esc(x.keep) + "</dd>";
     if (x.status === "reported") details += '<dt>Status</dt><dd>Unverified: from a single guide, or guides disagree. Check it in your game.</dd>';
     var num = opts.num ? '<span class="num">' + opts.num + "</span>" : "";
-    var note = x.kind === "mission" && x.how ? '<span class="note">' + esc(x.how) + "</span>" : "";
+    var CHEV = '<span class="chev" aria-hidden="true"></span>';
+    var sideB = opts.side ? '<span class="b side">' + ({ during: "During this mission", after: "Unlocks here", before: "Optional" })[opts.side] + "</span>" : "";
+    var note = (x.kind === "mission" || opts.side) && x.how ? '<span class="note">' + esc(x.how) + "</span>" : "";
     var nextB = opts.next ? '<span class="b next">Next up</span>' : "";
+    var metaIn = nextB + sideB + badges(x, !!(opts.num || opts.side));
+    if (!note) note = '<span class="note"></span>';
     var upto = x.kind === "mission" && x.idx > 0 ? '<button class="btn ghost sm" data-act="upto">I\'m up to here: tick all earlier missions</button>' : "";
-    return '<article class="card' + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
+    return '<article class="card' + (opts.num ? " numbered" : "") + (opts.side ? " side" : "") + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
       '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
-      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + esc(x.name) + '</span>' + note + '<span class="meta">' + nextB + badges(x) + '<span class="chev" aria-hidden="true">Details</span></span><span class="reveal">Spoiler hidden, tap to show</span></button>' +
+      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + "<span>" + esc(x.name) + "</span></span>" + (metaIn ? note + '<span class="meta">' + metaIn + CHEV + "</span>" : note.replace(/<\/span>$/, CHEV + "</span>")) + '<span class="reveal">Spoiler hidden, tap to show</span></button>' +
       '<div class="more" hidden><dl>' + details + "</dl>" + upto + sources(x.src) + "</div></div>" +
       '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
   }
@@ -217,7 +221,10 @@
       return '<a class="chtab' + (p === 100 ? " full" : "") + '" href="#/story/' + x.n + '" aria-current="' + (x.n === ch.n) + '"><b>' + x.n + "</b><span>" + (p === 100 ? "Done" : p + "%") + "</span></a>";
     }).join("") + "</nav>";
     var ms = MISSIONS.filter(function (m) { return m.ch === ch.n; });
-    var extra = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && x.miss; });
+    var PL = D.placement || {};
+    var sideOf = function (mid) { return ALL.filter(function (x) { return PL[x.id] && PL[x.id][0] === mid; }); };
+    var ponrM = ms.filter(function (m) { return m.name === ch.ponr; })[0] || ms[ms.length - 1];
+    var before = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && !PL[x.id] && (x.miss || x.cat === "side" || x.cat === "robbery"); });
     var hidden = isSpoiler({ ch: ch.n, id: "_" });
     var nextUp = ms.filter(function (m) { return !S.done[m.id]; })[0];
     h += '<section class="chapter" id="ch' + ch.n + '"><span class="ct">' + (hidden ? "Hidden until you get here" : esc(ch.title)) + "</span>";
@@ -227,8 +234,16 @@
     }
     h += '<details class="ponr"><summary><b>Point of no return: ' + (hidden ? "hidden" : esc(ch.ponr)) + "</b></summary>" + (hidden ? "Show the chapter to read it." : esc(ch.ponrNote) + sources(ch.src)) + "</details>";
     if (!hidden && ch.tips) h += '<details class="tips"' + (ch.n === c ? " open" : "") + "><summary>" + ch.tips.length + " tips for this chapter</summary><ul>" + ch.tips.map(function (t) { return "<li>" + esc(t[0]) + "</li>"; }).join("") + "</ul>" + sources([].concat.apply([], ch.tips.map(function (t) { return t[1]; })).filter(function (k, i, a) { return a.indexOf(k) === i; })) + "</details>";
-    if (extra.length) h += '<div class="sub">Do before you move on, ' + count(extra) + '</div><div class="list">' + extra.map(function (x) { return card(x); }).join("") + "</div>";
-    h += '<div class="sub">Main missions, ' + count(ms) + '</div><div class="list">' + ms.map(function (m, i) { return card(m, { num: (i + 1) + ".", next: m === nextUp }); }).join("") + "</div>";
+    h += '<p class="legend"><span class="lg-main">Main mission</span><span class="lg-side">Side job or pickup</span></p>';
+    h += '<div class="sub">Walkthrough, ' + count(ms) + ' main missions done</div><div class="list">' + ms.map(function (m, i) {
+      var out = "";
+      if (m === ponrM && before.length) {
+        out += '<div class="gate"><b>Before you start ' + esc(ch.ponr) + "</b><span>" + count(before) + " done. Red ones are lost after this point.</span></div>" + before.map(function (x) { return card(x, { side: "before" }); }).join("");
+      }
+      out += card(m, { num: (i + 1) + ".", next: m === nextUp });
+      out += sideOf(m.id).map(function (x) { return card(x, { side: PL[x.id][1] }); }).join("");
+      return out;
+    }).join("") + "</div>";
     var nx = CHS[ch.n];
     if (nx) h += '<p style="text-align:center;margin-top:18px"><a class="btn ghost" href="#/story/' + nx.n + '">Chapter ' + nx.n + "</a></p>";
     return h + "</section>";

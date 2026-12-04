@@ -70,6 +70,33 @@ window.LC_DATA = {
       src: ["keen_walk"] }
   ],
 
+  /* Where optional items sit in the Story order.
+     [missionId, "during"]  = grab it inside that mission
+     [missionId, "after"]   = unlocks after that mission
+     Optional items with no entry here are listed just before the chapter's point of no return. */
+  placement: {
+    "a-balcony": ["c1-down-to-earth","after"],
+    "w-donnie-38": ["c1-don-gone","during"],
+    "a-new-look": ["c2-girls-trip","after"],
+    "a-how-do-i-look": ["c2-girls-trip","after"],
+    "a-pick-up-gun": ["c2-girls-trip","after"],
+    "a-moses-cars": ["c2-moses","after"],
+    "v-moses-sultan": ["c2-moses","after"],
+    "g-pg-station": ["c2-daily-driver","after"],
+    "a-avery-pawn": ["c2-coffee-break","after"],
+    "a-kingpin": ["c2-coffee-break","after"],
+    "a-halifax": ["c3-dubious-provenance","after"],
+    "v-hustler": ["c3-dubious-provenance","after"],
+    "a-club-scenes": ["c3-top-billing","during"],
+    "w-monty-1992": ["c3-missing-link","during"],
+    "w-gil-kalinga": ["c3-safe-word","during"],
+    "a-boobie-bricks": ["c3-bricked-up","during"],
+    "g-thompson": ["c4-company-cars","after"],
+    "a-find-felipe": ["c4-lawyer-up","after"],
+    "a-free-call": ["c4-childs-play","after"],
+    "g-ne15": ["c5-savage-glory","after"]
+  },
+
   /* Main story in order. type: main | optional | timed */
   missions: [
     // Chapter 1

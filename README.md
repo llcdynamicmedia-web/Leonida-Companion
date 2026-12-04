@@ -55,6 +55,7 @@ Everything lives in `js/data.js`.
   - Garage-list entries also take `cat: "vehicle"` or `"garage"`.
   - Activity entries take `cat: "robbery" | "side" | "encounter" | "collectible" | "secret"`.
   - `src` lists keys from `SOURCES` at the bottom of the file. Add new sources there as `{t:"Title", u:"https://..."}`.
+- **Story order for side jobs:** add the item's id to `placement` as `["missionId", "during"]` (picked up inside that mission) or `["missionId", "after"]` (unlocks after it). Missable or side items without a placement are listed just before the chapter's point of no return.
 - **Never rename an `id`** after publishing. Progress is saved against it.
 - **After any change, bump `VERSION` in `sw.js`** (for example `lc-v1.0.1`), so installed apps fetch the new files.
 
