@@ -9,7 +9,7 @@
 
   /* ---------- storage (per device, per browser) ---------- */
   var mem = null;
-  function blank() { return { done: {}, fav: {}, set: { spoiler: true, chapter: "auto" }, ui: {} }; }
+  function blank() { return { done: {}, fav: {}, set: { spoiler: true, chapter: "auto", welcomed: false }, ui: {} }; }
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
@@ -18,6 +18,7 @@
         b.done = s.done || {}; b.fav = s.fav || {}; b.ui = s.ui || {};
         b.set.spoiler = s.set && typeof s.set.spoiler === "boolean" ? s.set.spoiler : true;
         b.set.chapter = s.set && s.set.chapter ? String(s.set.chapter) : "auto";
+        b.set.welcomed = !!(s.set && s.set.welcomed);
         return b;
       }
     } catch (e) {}
@@ -73,14 +74,18 @@
     var done = !!S.done[x.id], fav = !!S.fav[x.id], sp = isSpoiler(x);
     var details = "";
     if (x.where) details += "<dt>WHERE</dt><dd>" + esc(x.where) + "</dd>";
-    if (x.how) details += "<dt>" + (x.kind === "mission" ? "NOTES" : "HOW") + "</dt><dd>" + esc(x.how) + "</dd>";
+    if (x.how && x.kind !== "mission") details += "<dt>HOW</dt><dd>" + esc(x.how) + "</dd>";
+    if (x.kind === "mission") details += "<dt>CHAPTER</dt><dd>Chapter " + x.ch + " · " + esc(CHS[x.ch - 1].title) + "</dd>";
     if (x.keep) details += "<dt>KEEP IT</dt><dd>" + esc(x.keep) + "</dd>";
     if (x.status === "reported") details += '<dt>STATUS</dt><dd>Unverified: from a single guide, or guides disagree. Check it in your game.</dd>';
     var num = opts.num ? '<span class="num">' + opts.num + "</span>" : "";
+    var note = x.kind === "mission" && x.how ? '<span class="note">' + esc(x.how) + "</span>" : "";
+    var nextB = opts.next ? '<span class="b next">NEXT UP</span>' : "";
+    var upto = x.kind === "mission" && x.idx > 0 ? '<button class="btn ghost sm" data-act="upto">I\'m up to here: tick all earlier missions</button>' : "";
     return '<article class="card' + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
       '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
-      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + esc(x.name) + '</span><span class="meta">' + badges(x) + '</span><span class="reveal">Spoiler hidden · tap to reveal</span></button>' +
-      '<div class="more" hidden><dl>' + details + "</dl>" + sources(x.src) + "</div></div>" +
+      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + esc(x.name) + '</span>' + note + '<span class="meta">' + nextB + badges(x) + '<span class="chev" aria-hidden="true">Details</span></span><span class="reveal">Spoiler hidden · tap to reveal</span></button>' +
+      '<div class="more" hidden><dl>' + details + "</dl>" + upto + sources(x.src) + "</div></div>" +
       '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
   }
   function chips(name, opts, val, cls) {
@@ -120,11 +125,24 @@
     var chItems = ALL.filter(function (x) { return x.ch === c; });
     var missables = ALL.filter(function (x) { return x.ch === c && x.miss && !S.done[x.id]; });
     var nextMain = MISSIONS.filter(function (m) { return m.ch === c && !S.done[m.id]; })[0];
-    var next = missables[0] || nextMain;
-    var h = '<section class="panel hero"><div class="small">Overall completion</div><div class="big">' + pct(ALL) + '%</div><div class="bar"><i style="width:' + pct(ALL) + '%"></i></div><div class="small">' + count(ALL) + " items tracked on this device</div></section>";
+    var rank = function (x) { return (x.miss === "hard" ? 0 : 2) + (x.status === "reported" ? 1 : 0) + (/Ultimate Edition/.test(x.name) ? 4 : 0); };
+    var todo = missables.slice().sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 3); if (nextMain) todo.push(nextMain);
+    var h = "";
+    if (!S.set.welcomed) {
+      h += '<section class="panel welcome"><h2 style="margin:0 0 6px">Welcome! Where are you in the story?</h2><p class="small" style="margin:0 0 12px">Pick your chapter so tips, warnings and spoiler protection match your game. You can change it any time.</p><div class="pick">' +
+        CHS.map(function (c) { return '<button class="btn ghost" data-act="pickch" data-ch="' + c.n + '">Chapter ' + c.n + "<small>" + esc(c.area) + "</small></button>"; }).join("") +
+        '</div><p class="small" style="margin:12px 0 0">Already partway through? In Story, open your current mission and tap <b>I\'m up to here</b> to tick everything before it.</p><div class="row end" style="margin-top:6px"><button class="textbtn" data-act="welcomed">Skip</button></div></section>';
+    }
+    h += '<section class="panel hero"><div class="small">Overall completion</div><div class="big">' + pct(ALL) + '%</div><div class="bar"><i style="width:' + pct(ALL) + '%"></i></div><div class="small">' + count(ALL) + " items tracked on this device</div></section>";
     h += '<section class="panel"><div class="small">Continue · Chapter ' + c + " · " + esc(ch.area) + '</div><h2 style="margin:4px 0 6px">' + esc(ch.title) + '</h2><div class="bar"><i style="width:' + pct(chItems) + '%"></i></div><div class="row" style="justify-content:space-between"><span class="small">' + count(chItems) + ' done in this chapter</span><a class="btn" href="#/story/' + c + '">Open chapter</a></div></section>';
-    if (next) {
-      h += '<section class="panel next"><div class="small">Next recommended</div><h3 style="margin:4px 0">' + esc(next.name) + "</h3><p class=\"small\" style=\"margin:0 0 10px\">" + esc(next.miss ? "Missable: do this before " + ch.ponr + "." : "Next main mission in this chapter.") + '</p><a class="btn ghost" href="#/' + (next.kind === "mission" ? "story/" + c : next.kind) + "?focus=" + esc(next.id) + '">Show me</a></section>';
+    if (todo.length) {
+      h += '<section class="panel next"><h2 style="margin:0 0 8px">Do next</h2><div class="todo">' + todo.map(function (x) {
+        var href = "#/" + (x.kind === "mission" ? "story/" + c : x.kind) + "?focus=" + esc(x.id);
+        return '<a class="todoi" href="' + href + '"><b>' + esc(x.name) + "</b><span>" + (x.kind === "mission" ? "Next main mission" : (x.miss === "hard" ? "Missable" : "May close") + " · before " + esc(ch.ponr)) + (x.status === "reported" ? " · unverified" : "") + "</span></a>";
+      }).join("") + "</div></section>";
+    }
+    if (ch.tips && ch.tips.length) {
+      h += '<section class="panel tipbox"><h2 style="margin:0 0 6px">Chapter ' + c + ' tip</h2><p style="margin:0">' + esc(ch.tips[tipIndex(ch)][0]) + '</p><a class="textbtn" style="padding:0" href="#/story/' + c + '">All chapter ' + c + " tips ›</a></section>";
     }
     h += '<h2>Collection</h2><div class="stats">' +
       stat("Story missions", MISSIONS, "#/story") + stat("Vehicles & garages", VEH, "#/garage") + stat("Unique weapons", WEP, "#/weapons") + stat("Activities", ACT, "#/activities") + "</div>";
@@ -132,9 +150,11 @@
       h += '<section class="panel alert" style="margin-top:14px"><h3>Before ' + esc(ch.ponr) + "</h3><p class=\"small\" style=\"margin-top:0\">" + esc(ch.ponrNote) + '</p><ul style="padding-left:18px;margin:8px 0 0">' +
         missables.slice(0, 8).map(function (x) { return '<li><a href="#/' + x.kind + "?focus=" + esc(x.id) + '">' + esc(x.name) + "</a>" + (x.status === "reported" ? ' <span class="b unv">UNVERIFIED</span>' : "") + "</li>"; }).join("") + "</ul></section>";
     }
-    h += '<p class="small" style="margin-top:18px">Chapter shown: ' + (S.set.chapter === "auto" ? "automatic (first chapter with unticked main missions)" : "set by you") + '. Change it in <a href="#/more/settings">Settings</a>.</p>';
+    h += '<h2>Playing chapter</h2>' + chips("chapter", [["auto", "Auto"]].concat(CHS.map(function (x) { return [String(x.n), "Ch " + x.n]; })), S.set.chapter) +
+      '<p class="small">Auto follows your story ticks. Badges: <span class="b miss">MISSABLE</span> lost at chapter end · <span class="b soft">MAY CLOSE</span> timed or hedged · <span class="b unv">UNVERIFIED</span> double-check in game.</p>';
     return h;
   }
+  function tipIndex(ch) { var d = new Date(); return (d.getDate() + ch.n) % ch.tips.length; }
   function stat(label, list, href) { return '<a class="stat" href="' + href + '"><b>' + pct(list) + "%</b><span>" + label + " · " + count(list) + "</span></a>"; }
 
   function story(openCh) {
@@ -144,17 +164,19 @@
       var ms = MISSIONS.filter(function (m) { return m.ch === ch.n; });
       var extra = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && x.miss; });
       var hidden = isSpoiler({ ch: ch.n, id: "_" });
+      var nextUp = ms.filter(function (m) { return !S.done[m.id]; })[0];
       var open = openCh ? Number(openCh) === ch.n : ch.n === c;
       h += '<details class="chapter" id="ch' + ch.n + '"' + (open ? " open" : "") + '><summary><span class="cn">CHAPTER ' + ch.n + " · " + esc(ch.area.toUpperCase()) + '</span><span class="ct">' + (hidden ? "Hidden until you get here" : esc(ch.title)) + '</span><span class="pc">' + pct(ms) + '%</span></summary><div class="chbody">';
       if (hidden) h += '<p class="small">Spoiler-free mode hides later chapters. <button class="textbtn" data-act="revealch" data-ch="' + ch.n + '">Reveal Chapter ' + ch.n + "</button></p>";
-      h += '<div class="ponr"><b>Point of no return: ' + (hidden ? "hidden" : esc(ch.ponr)) + "</b><br>" + (hidden ? "Reveal the chapter to read it." : esc(ch.ponrNote)) + sources(ch.src) + "</div>";
+      h += '<details class="ponr"><summary><b>Point of no return: ' + (hidden ? "hidden" : esc(ch.ponr)) + "</b></summary>" + (hidden ? "Reveal the chapter to read it." : esc(ch.ponrNote) + sources(ch.src)) + "</details>";
+      if (!hidden && ch.tips) h += '<details class="tips"' + (ch.n === c ? " open" : "") + '><summary>Tips for this chapter (' + ch.tips.length + ")</summary><ul>" + ch.tips.map(function (t) { return "<li>" + esc(t[0]) + "</li>"; }).join("") + "</ul>" + sources([].concat.apply([], ch.tips.map(function (t) { return t[1]; })).filter(function (k, i, a) { return a.indexOf(k) === i; })) + "</details>";
       if (extra.length) h += '<div class="sub">DO BEFORE YOU MOVE ON (' + count(extra) + ")</div><div class=\"list\">" + extra.map(function (x) { return card(x); }).join("") + "</div>";
-      h += '<div class="sub">MAIN MISSIONS (' + count(ms) + ')</div><div class="list">' + ms.map(function (m, i) { return card(m, { num: (i + 1) + "." }); }).join("") + "</div></div></details>";
+      h += '<div class="sub">MAIN MISSIONS (' + count(ms) + ')</div><div class="list">' + ms.map(function (m, i) { return card(m, { num: (i + 1) + ".", next: m === nextUp }); }).join("") + "</div></div></details>";
     });
     return h;
   }
 
-  var GUIDE_LINKS = [["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
+  var GUIDE_LINKS = [["howto", "How to use this app"], ["protips", "Pro tips"], ["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
   function more(sub) {
     if (!sub) {
       return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/more/' + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked UNVERIFIED comes from a single guide or from guides that disagree.</p>";
@@ -237,6 +259,7 @@
   view.addEventListener("click", function (e) {
     var t = e.target.closest("[data-act],[data-f]");
     if (!t) return;
+    if (t.dataset.f === "chapter") { S.set.chapter = t.dataset.v; S.set.welcomed = true; save(); rerender(); return; }
     if (t.dataset.f) {
       var page = parse().tab, f = ui(page);
       f[t.dataset.f] = t.dataset.v; save(); rerender(); return;
@@ -246,11 +269,29 @@
       if (S.done[id]) delete S.done[id]; else S.done[id] = 1;
       save(); rerender();
       var nowDone = !!S.done[id];
-      toast(nowDone ? "Marked done" : "Unmarked");
+      toast(nowDone ? "Ticked off" : "Unticked", function () { if (nowDone) delete S.done[id]; else S.done[id] = 1; save(); rerender(); });
     } else if (act === "fav") {
       if (S.fav[id]) delete S.fav[id]; else S.fav[id] = 1;
       save(); t.setAttribute("aria-pressed", String(!!S.fav[id]));
     } else if (act === "open") { openCard(cardEl); }
+    else if (act === "pickch") {
+      var pn = Number(t.dataset.ch), earlier = MISSIONS.filter(function (x) { return x.ch < pn && !S.done[x.id]; });
+      S.set.chapter = String(pn); S.set.welcomed = true; save(); render(); toast("Set to Chapter " + pn);
+      if (earlier.length) confirmBox("Tick Chapter" + (pn > 2 ? "s 1–" + (pn - 1) : " 1") + " missions too?", "Marks the " + earlier.length + " main missions before Chapter " + pn + " as done so your progress is right. Optional items stay unticked.", "Tick them", function () {
+        earlier.forEach(function (x) { S.done[x.id] = 1; }); save(); render();
+        toast(earlier.length + " missions ticked", function () { earlier.forEach(function (x) { delete S.done[x.id]; }); save(); render(); });
+      });
+    }
+    else if (act === "welcomed") { S.set.welcomed = true; save(); rerender(); }
+    else if (act === "upto") {
+      var m = BY[id], prev = MISSIONS.filter(function (x) { return x.idx < m.idx && !S.done[x.id]; });
+      if (!prev.length) { toast("Everything before this is already ticked"); return; }
+      confirmBox("Tick " + prev.length + " earlier missions?", "Marks every main mission before " + m.name + " as done. Optional items stay as they are.", "Tick them", function () {
+        prev.forEach(function (x) { S.done[x.id] = 1; }); S.set.chapter = "auto"; S.set.welcomed = true; save(); rerender();
+        toast(prev.length + " missions ticked", function () { prev.forEach(function (x) { delete S.done[x.id]; }); save(); rerender(); });
+      });
+    }
+    else if (act === "undo") { if (undoFn) { var u = undoFn; undoFn = null; u(); document.getElementById("toast").hidden = true; } }
     else if (act === "revealch") { revealed["ch" + t.dataset.ch] = true; rerender(); }
     else if (act === "spoiler") { S.set.spoiler = !S.set.spoiler; save(); rerender(); }
     else if (act === "reset") {
@@ -308,8 +349,13 @@
   document.getElementById("mNo").addEventListener("click", closeModal);
   document.getElementById("mYes").addEventListener("click", function () { var f = okFn; closeModal(); if (f) f(); });
   modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
-  var tt;
-  function toast(msg) { var el = document.getElementById("toast"); el.textContent = msg; el.hidden = false; clearTimeout(tt); tt = setTimeout(function () { el.hidden = true; }, 1800); }
+  var tt, undoFn = null, toastEl = document.getElementById("toast");
+  function toast(msg, undo) {
+    undoFn = undo || null;
+    toastEl.innerHTML = esc(msg) + (undo ? ' <button class="undo" data-act="undo">Undo</button>' : "");
+    toastEl.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toastEl.hidden = true; undoFn = null; }, undo ? 4500 : 1800);
+  }
+  toastEl.addEventListener("click", function (e) { if (e.target.closest(".undo") && undoFn) { var u = undoFn; undoFn = null; u(); toastEl.hidden = true; } });
 
   /* ---------- search ---------- */
   var sbox = document.getElementById("search"), q = document.getElementById("q"), res = document.getElementById("results");

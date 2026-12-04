@@ -20,18 +20,53 @@ window.LC_DATA = {
   chapters: [
     { n: 1, title: "Just Like Paradise", area: "Leonida Keys",
       ponr: "Tourist Trap", ponrNote: "Starts a run of linked missions (Tourist Trap → Home Sweet Home → Discharge Time). Jason's house is gone afterwards and the cash you carry is lost. Move money into BuckMe Family Savings first.",
+      tips: [
+        ["Save to a new slot before Hey Arnold!: it's the first story choice, and there's no mission replay.", ["outputlag_miss"]],
+        ["In Coming Home, buy Lucia's necklace if you want the Chapter 2 scene where you get it back.", ["a90"]],
+        ["During Don Gone, take Donnie's H&L .38 from his car trunk before the car is destroyed.", ["space4"]],
+        ["After Down to Earth, accept Lucia's morning invitation to meditate on the balcony.", ["keen_walk"]],
+        ["Start hourglass side missions as soon as they appear; they expire.", ["outputlag_miss"]],
+        ["Before Tourist Trap, spend your cash or move it into Family Savings in BuckMe. Pocket cash and the floorboard stash are lost.", ["outputlag_miss","player1_money"]]
+      ],
       src: ["keen_walk", "outputlag_miss"] },
     { n: 2, title: "Paradise Lost", area: "Port Gellhorn",
       ponr: "Checking Out", ponrNote: "Needs every Chapter 2 main mission and at least $15,000. Starting it ends the chapter and removes the Starlet Motel as your home for good.",
+      tips: [
+        ["Your Chapter 1 guns are free at the green weapon locker in Gellhorn Outfitters, but their mods are gone.", ["retrobroker_c2"]],
+        ["Before stealing a car, scan it with the WAiNK phone app. Moses only registers cars with no tracker, and your first registration with him is free.", ["gtasix_reg","outputlag_reg"]],
+        ["At Moses' garage, respray first, then choose Register. Each registered car needs a free garage space.", ["outputlag_reg","gta_guide_reg"]],
+        ["Rob Brooks Boatworks first: the wall map upstairs gives the safe codes for La Cascara and Kingpin Bowling too.", ["theclick_codes"]],
+        ["Start and finish the Missing Persons case in this chapter.", ["outputlag_miss"]],
+        ["Bank at least $15,000 before Checking Out, and collect any impounded cars first.", ["keen_walk","outputlag_miss"]]
+      ],
       src: ["keen_walk", "gtabase_checkout"] },
     { n: 3, title: "Tits Ass Drug Money", area: "Vice City",
       ponr: "The Cartel Heist", ponrNote: "Closes Chapter 3. Vanessa's car and garage, two unique pistols and some magazines are lost once the chapter moves on.",
+      tips: [
+        ["Race Against Yago is timed: do it the moment its hourglass appears.", ["keen_walk","outputlag_miss"]],
+        ["In The Missing Link, go back to the photo room for Monty's 1992 Pistol after the first enemy.", ["ofzen_ch3"]],
+        ["In Safe Word, take the optional safecracking practice for Gil's Kalinga .50.", ["ofzen_ch3"]],
+        ["In Bricked Up, grab the red bag at the end of the table in the first room ($3,500).", ["ofzen_ch3"]],
+        ["Pay 'n' Spray registers standard-tracker cars from this chapter; Randy takes advanced trackers after the Zorrusso job.", ["gtasix_reg","alcast_sv"]],
+        ["Check the Y Hotel driveway in Vice Beach for expensive cars before Chapter 4.", ["ofzen_ch3"]]
+      ],
       src: ["keen_walk", "ofzen_ch3"] },
     { n: 4, title: "Vice City, Baby", area: "Vice City",
       ponr: "VCIA Takedown", ponrNote: "Finish the preparation missions first. Two timed side missions in this chapter can close early.",
+      tips: [
+        ["When Andrea calls about Felipe, go to the Milport bars before Power Play.", ["outputlag_miss"]],
+        ["After Child's Play, drive to pick up Shayna right away; the call is likely timed.", ["keen_walk","outputlag_miss"]],
+        ["Company Cars gives you the free Thompson Court Garage with two spaces.", ["games_garages"]],
+        ["Finish every preparation mission before starting VCIA Takedown.", ["keen_walk"]]
+      ],
       src: ["keen_walk", "outputlag_miss"] },
     { n: 5, title: "Top of the World, Ma", area: "Leonida",
       ponr: "The End of the Road", ponrNote: "The final story mission. Make a manual save before it. Free roam continues after the credits.",
+      tips: [
+        ["Operation Savage Glory unlocks the free NE 15th Street Garage (two spaces).", ["games_garages"]],
+        ["Make a manual save before The End of the Road.", ["keen_walk"]],
+        ["After the credits, free roam keeps collectibles, robberies, challenges and Strangers & Freaks open.", ["keen_walk"]]
+      ],
       src: ["keen_walk"] }
   ],
 
@@ -241,6 +276,21 @@ window.LC_DATA = {
 
   /* Reference pages in More. Each block: [heading, [paragraphs or bullet strings]] */
   guides: {
+    howto: { title:"How to use this app", src:[], blocks:[
+      ["1. Tell it where you are", ["Home › “Where are you in the story?” picks your chapter. In Story, open any mission and tap “I'm up to here” to tick everything before it in one go."]],
+      ["2. Follow the Story tab", ["Missions are in order. The NEXT UP badge marks your next one. Each chapter starts with its tips and its point of no return."]],
+      ["3. Clear the red badges before a finale", ["MISSABLE = confirmed lost when the chapter ends. MAY CLOSE = timed, or sources hedge. UNVERIFIED = one guide only or guides disagree, so double-check in game."]],
+      ["4. Tick and star", ["Tap the box to tick something off (Undo appears for a few seconds). Tap the star to keep a short list under Favorites."]],
+      ["5. Your progress stays on this phone", ["No account. Use More › Backup to move it to a new phone."]]
+    ]},
+    protips: { title:"Pro tips", src:["gtasix_reg","outputlag_reg","egamers_buck","gamerblurb_buck","metaforge_save","space4","thegameswiki_ops","pcgamer_slimjim","keen_walk","outputlag_miss"], blocks:[
+      ["Saving", ["Keep one manual save per chapter right before its point of no return. There are 15 manual slots.", "Loading an older save can overwrite your autosave, so save your current game to a new slot first.", "You can't save during a mission."]],
+      ["Money", ["Deposit pocket cash at ATMs before risky jobs; death costs you everything in your pocket.", "Family Savings can't be withdrawn or lost; use it for money you're protecting, not spending money."]],
+      ["Cars", ["Scan with WAiNK before stealing: it shows tracker type, value and registration cost.", "A Slim Jim opens locked cars quietly and pops the trunk without the alarm; trunks can hold guns, drugs or cash.", "An unregistered car can vanish even from a garage."]],
+      ["Robberies", ["Gang operations hold key valuables: safes, unique guns, standout cars or watches.", "Look for notes, maps and screens for safe codes before reaching for explosives.", "Cash and drugs reset after a while; the unique items don't come back."]],
+      ["Weapons", ["Once collected, unique weapons can be taken out again from any weapon locker."]],
+      ["Side missions", ["An hourglass icon means timed: start it before it disappears."]]
+    ]},
     beginner: { title:"Beginner's guide", src:["keen_walk","mobal_save","gtasix_reg"], blocks:[
       ["Save often, by hand", ["There is no mission replay. Keep a manual save before every point of no return and before story choices.", "You can't save during a mission or the prologue."]],
       ["Bank your money", ["Cash in your pocket is lost when you die or get busted. Deposit at ATMs into BuckMe.", "Family Savings can never be withdrawn, but it can never be lost either."]],
@@ -308,6 +358,11 @@ window.LC_DATA = {
     gamerblurb_buck:{t:"GamerBlurb — bank and Family Savings",u:"https://gamerblurb.com/articles/gta-6-how-to-put-money-in-bank-family-savings"},
     bloxodes_buck:{t:"Bloxodes — bank account",u:"https://bloxodes.com/articles/gta-6-how-to-get-a-bank-account"},
     keen_buck:{t:"KeenGamer — BuckMe tiers",u:"https://www.keengamer.com/articles/guides/gta-6-buckme-guide-all-tiers-and-how-to-raise-your-limit/"},
+    outputlag_reg:{t:"OutputLag — keep and register cars",u:"https://outputlag.com/guides/gta-6-keep-register-cars/"},
+    gta_guide_reg:{t:"gta.guide — registration and garages",u:"https://gta.guide/gta-6/guides/register-and-keep-cars"},
+    alcast_sv:{t:"AlcastHQ — standout vehicles",u:"https://alcasthq.com/?p=87929"},
+    egamers_buck:{t:"eGamers — BuckMe guide",u:"https://egamers.io/gta-6-buckme-guide-how-family-savings-checking-limits-and-perks-work/"},
+    pcgamer_slimjim:{t:"PC Gamer — how to get a slim jim",u:"https://www.pcgamer.com/games/grand-theft-auto/gta-6-slim-jim/"},
     retrobroker_c2:{t:"RetroBroker — Chapter 2 survival guide",u:"https://retrobroker.com/en-US/us/blog/gta-6-chapter-2-survival-guide"},
     gtabase_controls:{t:"GTABase — controls guide",u:"https://www.gtabase.com/articles/gta-6/gta-6-controls-guide-ps5-xbox-button-layout"},
     gamerfuzion_controls:{t:"GamerFuzion — Default, Classic, Left-Handed",u:"https://www.gamerfuzion.com/gta-6-controls-ps5-xbox-default-classic-left-handed/"},

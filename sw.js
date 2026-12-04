@@ -1,6 +1,6 @@
 /* Leonida Companion service worker: offline after first load.
    Bump VERSION whenever you change any file so phones fetch the update. */
-var VERSION = "lc-v1.0.0";
+var VERSION = "lc-v1.1.0";
 var SHELL = ["./", "index.html", "css/app.css", "js/data.js", "js/app.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
