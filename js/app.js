@@ -566,7 +566,10 @@
   }
   // A picture that fails to load (removed file, storage cleared) never breaks the card.
   view.addEventListener("error", function (e) {
-    if (e.target.matches && e.target.matches(".webrev .assign-img")) { var n = document.createElement("p"); n.className = "panel alert"; n.textContent = "This picture didn't load. Mark it Wrong, or check your connection."; e.target.replaceWith(n); return; }
+    if (e.target.matches && e.target.matches(".webrev .assign-img")) {
+      if (!navigator.onLine) { var n = document.createElement("p"); n.className = "panel alert"; n.textContent = "You're offline. Web pictures need a connection."; e.target.replaceWith(n); return; }
+      WEB[e.target.dataset.entry] = "broken"; saveWeb(); rerender(); return;
+    }
     if (e.target.matches && e.target.matches(".item-photo img, .pic img")) (e.target.closest(".pic") || e.target.parentElement).hidden = true;
   }, true);
 
@@ -824,14 +827,14 @@
   }
   var picQueue = [], picKind = "exact", picUrl = "", webReview = false;
   function webNext() { for (var i = 0; i < WEB_IDS.length; i++) if (!WEB[WEB_IDS[i]]) return WEB_IDS[i]; return null; }
-  function webCounts() { var c = { exact: 0, context: 0, wrong: 0, left: 0 }; WEB_IDS.forEach(function (k) { c[WEB[k] || "left"]++; }); return c; }
+  function webCounts() { var c = { exact: 0, context: 0, wrong: 0, broken: 0, left: 0 }; WEB_IDS.forEach(function (k) { c[WEB[k] || "left"]++; }); return c; }
   function webReviewPanel() {
     var k = webNext(), c = webCounts();
     if (!k) { webReview = false; return ""; }
     var x = BY[k], p = ITEM_PHOTOS[k];
     return '<section class="panel assign webrev"><h2>Does this picture match? <span class="small">(' + c.left + " left)</span></h2>" +
       '<p class="wr-name"><b>' + esc(x.name) + "</b><span>" + esc(chLabel(x.ch)) + (x.where ? ", " + esc(x.where) : "") + "</span></p>" +
-      '<img class="assign-img" src="' + esc(p.image) + '" alt="Web picture for ' + esc(x.name) + '" referrerpolicy="no-referrer">' +
+      '<img class="assign-img" src="' + esc(p.image) + '" alt="Web picture for ' + esc(x.name) + '" data-entry="' + esc(k) + '" referrerpolicy="no-referrer">' +
       '<p class="small">From <a href="' + esc(p.page) + '" target="_blank" rel="noopener noreferrer">' + esc(p.credit || "source page") + "</a></p>" +
       '<div class="wr-btns"><button class="btn" data-act="webmark" data-v="exact" data-entry="' + esc(k) + '">Shows exactly this</button>' +
       '<button class="btn ghost" data-act="webmark" data-v="context" data-entry="' + esc(k) + '">Only the area</button>' +
@@ -852,7 +855,7 @@
     if (webReview) h += webReviewPanel();
     var wc = webCounts();
     h += '<section class="panel"><h2>Pictures from the web</h2><p class="small" style="margin-top:0">' + WEB_IDS.length + ' pictures were found on guide sites. Check each one; only the ones you approve show on cards. They load from those sites, so they need a connection.</p>' +
-      '<p class="small">' + (wc.exact + wc.context) + " showing, " + wc.wrong + " hidden, " + wc.left + " to check.</p>" +
+      '<p class="small">' + (wc.exact + wc.context) + " showing, " + wc.wrong + " hidden, " + wc.left + " to check." + (wc.broken ? " " + wc.broken + " couldn't load (the site blocks them); add your own screenshots for those." : "") + "</p>" +
       '<div class="row">' + (wc.left ? '<button class="btn" data-act="webstart">' + (wc.left === WEB_IDS.length ? "Check web pictures" : "Keep checking") + "</button>" : "") +
       (wc.left < WEB_IDS.length ? '<button class="textbtn" data-act="webreset">Start over</button>' : "") + "</div></section>";
     h += '<section class="panel"><h2>Add your PS5 screenshots</h2><p class="small" style="margin-top:0">Get them onto this phone with the PS App (or the PS5 share menu), then pick several at once. You\'ll match each one to an entry.</p><label class="btn">Choose screenshots<input type="file" id="picbulk" accept="image/*" multiple hidden></label></section>';
