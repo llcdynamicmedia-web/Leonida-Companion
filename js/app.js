@@ -462,10 +462,21 @@
   Object.keys(WEB_DEFAULT).forEach(function (k) { if (!WEB[k]) WEB[k] = WEB_DEFAULT[k]; });
   function saveWeb() { try { localStorage.setItem(WEB_KEY, JSON.stringify(WEB)); } catch (e) {} }
   var WEB_IDS = [];
+  var HIDE_KEY = "leonida-companion:hiddenpics", HIDDEN = {};
+  try { HIDDEN = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}") || {}; } catch (e) { HIDDEN = {}; }
+  function saveHidden() { try { localStorage.setItem(HIDE_KEY, JSON.stringify(HIDDEN)); } catch (e) {} }
   function addWebRecs() {
+    var have = {};
+    Object.keys(MEDIA).forEach(function (k) { MEDIA[k].forEach(function (r) { if (r.url) have[k + "|" + r.url] = 1; if (r.source) have[k + "|" + r.source] = 1; }); });
+    (window.LC_WEBPICS || []).forEach(function (m) {
+      var id = "wp-" + m.entry + "-" + m.src.slice(-60);
+      if (HIDDEN[id] || have[m.entry + "|" + m.src]) return;
+      have[m.entry + "|" + m.src] = 1;
+      addRec({ id: id, entry: m.entry, status: m.status, label: m.label, credit: m.credit, page: m.page, url: m.src, origin: "web" });
+    });
     WEB_IDS.forEach(function (k) {
       var v = WEB[k], p = ITEM_PHOTOS[k]; if (v !== "exact" && v !== "context") return;
-      if ((MEDIA[k] || []).some(function (r) { return r.origin === "pack" && r.source === p.image; })) return;
+      if (HIDDEN["web-" + k] || (MEDIA[k] || []).some(function (r) { return r.url === p.image || r.source === p.image; })) return;
       addRec({ id: "web-" + k, entry: k, status: v === "exact" ? "VERIFIED_EXACT" : "VERIFIED_CONTEXT", label: "", credit: p.credit || "Web", page: p.page || "", url: p.image, origin: "web" });
     });
   }
@@ -500,7 +511,7 @@
         return '<figure class="pic"><button type="button" class="pic-view" aria-label="View full image: ' + esc(r.label || x.name) + '"><img src="' + esc(r.url) + '" alt="' + esc((r.label || x.name)) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button><figcaption><b>' + tag + "</b>" +
           (r.label && r.origin !== "own" ? "<span>" + esc(r.label) + "</span>" : "") +
           (r.credit ? "<span>" + (r.page && /^https:\/\//.test(r.page) ? '<a href="' + esc(r.page) + '" target="_blank" rel="noopener">' + esc(r.credit) + "</a>" : esc(r.credit)) + "</span>" : "") +
-          (r.origin === "web" ? '<button class="textbtn sm" data-act="unweb" data-entry="' + esc(r.entry) + '">Hide this picture</button>' : r.origin !== "site" ? '<button class="textbtn sm" data-act="rmpic" data-pid="' + esc(r.id) + '">Remove</button>' : "") + "</figcaption></figure>";
+          (r.origin === "web" ? '<button class="textbtn sm" data-act="unweb" data-pid="' + esc(r.id) + '">Hide this picture</button>' : r.origin !== "site" ? '<button class="textbtn sm" data-act="rmpic" data-pid="' + esc(r.id) + '">Remove</button>' : "") + "</figcaption></figure>";
       }).join("") + "</div>";
     }
     h += '<label class="btn ghost addpic">Add your screenshot<input type="file" accept="image/*" multiple hidden data-addpic="' + esc(x.id) + '"></label></div>';
@@ -867,7 +878,7 @@
       '<div class="row end"><button class="textbtn" data-act="webstop">Stop for now</button></div></section>';
   }
   function picturesPage(back) {
-    var h = back + '<h1>Pictures</h1><p class="lede">Add pictures to any mission, car, weapon or activity. They\'re saved on this phone only, work offline and are never uploaded.</p>';
+    var h = back + '<h1>Pictures</h1><p class="lede">Most entries already show pictures from guide sites (they need a connection). Add your own PS5 screenshots to any entry; those stay on this phone, work offline and are never uploaded.</p>';
     if (idbFail) h += '<p class="panel alert">This browser won\'t let the app store pictures (private browsing can do this). Open it normally or from the home-screen icon.</p>';
     if (picQueue.length) {
       if (!picUrl) picUrl = URL.createObjectURL(picQueue[0]);
@@ -878,11 +889,8 @@
         '<div id="picres" class="picres"></div><div class="row end"><button class="btn ghost" data-act="skippic">Skip this one</button><button class="textbtn" data-act="cancelpics">Stop</button></div></section>';
     }
     if (webReview) h += webReviewPanel();
-    var wc = webCounts();
-    h += '<section class="panel"><h2>Pictures from the web</h2><p class="small" style="margin-top:0">' + WEB_IDS.length + ' pictures were found on guide sites. Check each one; only the ones you approve show on cards. They load from those sites, so they need a connection.</p>' +
-      '<p class="small">' + (wc.exact + wc.context) + " showing, " + wc.wrong + " hidden, " + wc.left + " to check." + (wc.broken ? " " + wc.broken + " couldn't load (the site blocks them); add your own screenshots for those." : "") + "</p>" +
-      '<div class="row">' + (wc.left ? '<button class="btn" data-act="webstart">' + (wc.left === WEB_IDS.length ? "Check web pictures" : "Keep checking") + "</button>" : "") +
-      (wc.left < WEB_IDS.length ? '<button class="textbtn" data-act="webreset">Start over</button>' : "") + "</div></section>";
+    var nh = Object.keys(HIDDEN).length;
+    if (nh) h += '<section class="panel"><h2>Hidden pictures</h2><p class="small" style="margin-top:0">' + nh + ' picture' + (nh > 1 ? "s" : "") + ' hidden on this phone.</p><button class="btn ghost" data-act="unhideall">Show them again</button></section>';
     h += '<section class="panel"><h2>Add your PS5 screenshots</h2><p class="small" style="margin-top:0">Get them onto this phone with the PS App (or the PS5 share menu), then pick several at once. You\'ll match each one to an entry.</p><label class="btn">Choose screenshots<input type="file" id="picbulk" accept="image/*" multiple hidden></label></section>';
     h += '<section class="panel"><h2>Import a picture pack</h2><p class="small" style="margin-top:0">A pack is a .json file made by the image tool on a computer, or exported from another phone. Only verified pictures are imported.</p><label class="btn ghost">Choose pack file<input type="file" id="picpack" accept=".json,application/json" hidden></label></section>';
     var cov = picCoverage();
@@ -1028,7 +1036,8 @@
     else if (act === "webreset") {
       confirmBox("Check web pictures again?", "Your choices are cleared and the web pictures are hidden until you check them.", "Start over", function () { WEB = {}; Object.keys(WEB_DEFAULT).forEach(function (k) { WEB[k] = WEB_DEFAULT[k]; }); saveWeb(); loadMedia().then(rerender); });
     }
-    else if (act === "unweb") { WEB[t.dataset.entry] = "wrong"; saveWeb(); loadMedia().then(function () { rerender(); toast("Picture hidden", function () { delete WEB[t.dataset.entry]; saveWeb(); loadMedia().then(rerender); }); }); }
+    else if (act === "unhideall") { HIDDEN = {}; saveHidden(); loadMedia().then(function () { rerender(); toast("Hidden pictures are back"); }); }
+    else if (act === "unweb") { var hid = t.dataset.pid; HIDDEN[hid] = 1; saveHidden(); loadMedia().then(function () { rerender(); toast("Picture hidden", function () { delete HIDDEN[hid]; saveHidden(); loadMedia().then(rerender); }); }); }
     else if (act === "rmpic") {
       var pid = t.dataset.pid;
       confirmBox("Remove this picture?", "It's deleted from this phone.", "Remove", function () {

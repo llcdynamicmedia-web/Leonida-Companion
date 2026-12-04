@@ -1,7 +1,7 @@
 /* Leonida Companion service worker: offline after first load.
    Bump VERSION whenever you change any file so phones fetch the update. */
-var VERSION = "lc-v1.6.5";
-var SHELL = ["./", "index.html", "css/app.css", "js/data.js", "js/media.js", "js/app.js", "manifest.webmanifest",
+var VERSION = "lc-v1.7.0";
+var SHELL = ["./", "index.html", "css/app.css", "js/data.js", "js/media.js", "js/webpics.js", "js/app.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "fonts/bsd-800.woff2", "fonts/bsd-900.woff2", "fonts/ah-400.woff2", "fonts/ah-700.woff2"];
 
 self.addEventListener("install", function (e) {

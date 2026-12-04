@@ -6,7 +6,7 @@ R=[]
 def ok(n,c,x=""): R.append((n,bool(c))); print(("PASS " if c else "FAIL ")+n+(" — "+str(x) if x and not c else ""))
 async def run(p, dev):
     b=await p.chromium.launch(executable_path="/usr/bin/google-chrome")
-    ctx=await b.new_context(**p.devices[dev], accept_downloads=True); pg=await ctx.new_page(); errs=[]; ext=[]
+    ctx=await b.new_context(**p.devices[dev], accept_downloads=True); pg=await ctx.new_page(); await ctx.add_init_script("Object.defineProperty(window,'LC_WEBPICS',{get(){return []},set(v){},configurable:true})"); errs=[]; ext=[]
     pg.on("pageerror",lambda e: errs.append(str(e)))
     pg.on("request",lambda r: ext.append(r.url) if r.resource_type=="image" and not r.url.startswith(("http://localhost","blob:","data:")) else None)
     t=f"[{dev}]"

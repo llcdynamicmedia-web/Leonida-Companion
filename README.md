@@ -90,16 +90,11 @@ The app was tested with Playwright, using iPhone 13 and Pixel 7 emulation. The c
 
 ## Pictures
 
-The app only shows pictures that have been checked. Web thumbnails found earlier are listed in `images/audit-2026-12-04.json` as NEEDS_REVIEW and are **not displayed**; their source pages are still linked under "Reference page".
+Cards show pictures from guide sites (mostly PowerPyx captures, plus Rockstar, Beebom and others), listed in `js/webpics.js`. They load from the source site, are credited and link to the source page; nothing is copied into this repo. GTABase images are left out because GTABase blocks other sites from showing them. Each picture can be hidden per phone ("Hide this picture"; More › Pictures › Show them again).
 
-Pictures come from three places:
+To change the list: edit `images/manifest.json` (or the CSV), then run `python tools/build_webpics.py`.
 
-1. **Your own PS5 screenshots.** More › Pictures › Choose screenshots, then match each one to an entry. Or open any card and tap "Add your screenshot".
-2. **Picture packs** made on a computer with the image tool (below), imported under More › Pictures.
-3. **`js/media.js`**: pictures cleared for redistribution, deployed with the site.
-
-Pictures from 1 and 2 are stored in the browser's IndexedDB on that device only. They work offline and are never uploaded or committed. Use "Export pictures as a pack" to move them to another phone.
-
+Your own PS5 screenshots and picture packs are stored on the device in IndexedDB, work offline and are never uploaded (More › Pictures). Web pictures need a connection.
 ### Image tool (run on your own computer)
 
 Needs Node and Python 3 with Pillow (`pip install pillow`).
