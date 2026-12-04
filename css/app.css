@@ -304,3 +304,5 @@ input.bigsearch{width:100%;min-height:54px;margin:0 0 12px;background:var(--bone
 .assign-img{display:block;width:100%;max-height:28vh;object-fit:contain;background:#000;border-radius:12px;margin:0 0 10px}
 .picres{display:flex;flex-direction:column;margin-top:4px}
 .btn[disabled]{opacity:.45}
+.wr-name{display:flex;flex-direction:column;gap:2px;margin:0 0 10px}.wr-name b{font-size:18px;color:var(--bone)}.wr-name span{color:var(--mute);font-size:14px}
+.wr-btns{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}.wr-btns .btn{width:100%}

@@ -452,12 +452,23 @@
   function addRec(r) {
     if (!SHOW_STATUS[r.status] || !BY[r.entry]) return;
     if (r.blob && !r.url) r.url = URL.createObjectURL(r.blob);
-    (MEDIA[r.entry] = MEDIA[r.entry] || []).push(r); MEDIA_COUNT += r.origin === "site" ? 0 : 1;
+    (MEDIA[r.entry] = MEDIA[r.entry] || []).push(r); MEDIA_COUNT += (r.origin === "site" || r.origin === "web") ? 0 : 1;
+  }
+  var WEB_KEY = "leonida-companion:webpics", WEB = {};
+  try { WEB = JSON.parse(localStorage.getItem(WEB_KEY) || "{}") || {}; } catch (e) { WEB = {}; }
+  function saveWeb() { try { localStorage.setItem(WEB_KEY, JSON.stringify(WEB)); } catch (e) {} }
+  var WEB_IDS = [];
+  function addWebRecs() {
+    WEB_IDS.forEach(function (k) {
+      var v = WEB[k], p = ITEM_PHOTOS[k]; if (v !== "exact" && v !== "context") return;
+      addRec({ id: "web-" + k, entry: k, status: v === "exact" ? "VERIFIED_EXACT" : "VERIFIED_CONTEXT", label: "", credit: p.credit || "Web", page: p.page || "", url: p.image, origin: "web" });
+    });
   }
   function loadMedia() {
     Object.keys(MEDIA).forEach(function (k) { MEDIA[k].forEach(function (r) { if (r.blob && r.url) URL.revokeObjectURL(r.url); }); });
     MEDIA = {}; MEDIA_COUNT = 0;
     (window.LC_MEDIA || []).forEach(function (m, i) { addRec({ id: "site-" + i, entry: m.entry, status: m.status, label: m.label, credit: m.credit, page: m.page, url: m.src, origin: "site" }); });
+    addWebRecs();
     return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) { (all || []).forEach(addRec); mediaReady = true; })
       .catch(function () { idbFail = true; mediaReady = true; });
   }
@@ -470,7 +481,7 @@
   function itemPhoto(x) {
     var p = mainPic(x.id);
     if (!p) return "";
-    return '<span class="item-photo"><img src="' + esc(p.url) + '" alt="' + esc(x.name) + '" loading="lazy" decoding="async"></span>';
+    return '<span class="item-photo"><img src="' + esc(p.url) + '" alt="' + esc(x.name) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>';
   }
   function gallery(x) {
     var list = (MEDIA[x.id] || []).slice().sort(function (a, b) { return rank(a) - rank(b); });
@@ -478,10 +489,10 @@
     if (list.length) {
       h += '<div class="pic-row">' + list.map(function (r) {
         var tag = r.origin === "own" ? "Your screenshot" : r.status === "VERIFIED_EXACT" ? "Exact match" : r.status === "OFFICIAL_ARTWORK" ? "Official artwork" : "Context";
-        return '<figure class="pic"><img src="' + esc(r.url) + '" alt="' + esc((r.label || x.name)) + '" loading="lazy" decoding="async"><figcaption><b>' + tag + "</b>" +
+        return '<figure class="pic"><img src="' + esc(r.url) + '" alt="' + esc((r.label || x.name)) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption><b>' + tag + "</b>" +
           (r.label && r.origin !== "own" ? "<span>" + esc(r.label) + "</span>" : "") +
           (r.credit ? "<span>" + (r.page && /^https:\/\//.test(r.page) ? '<a href="' + esc(r.page) + '" target="_blank" rel="noopener">' + esc(r.credit) + "</a>" : esc(r.credit)) + "</span>" : "") +
-          (r.origin !== "site" ? '<button class="textbtn sm" data-act="rmpic" data-pid="' + esc(r.id) + '">Remove</button>' : "") + "</figcaption></figure>";
+          (r.origin === "web" ? '<button class="textbtn sm" data-act="unweb" data-entry="' + esc(r.entry) + '">Hide this picture</button>' : r.origin !== "site" ? '<button class="textbtn sm" data-act="rmpic" data-pid="' + esc(r.id) + '">Remove</button>' : "") + "</figcaption></figure>";
       }).join("") + "</div>";
     }
     h += '<label class="btn ghost addpic">Add your screenshot<input type="file" accept="image/*" multiple hidden data-addpic="' + esc(x.id) + '"></label></div>';
@@ -555,6 +566,7 @@
   }
   // A picture that fails to load (removed file, storage cleared) never breaks the card.
   view.addEventListener("error", function (e) {
+    if (e.target.matches && e.target.matches(".webrev .assign-img")) { var n = document.createElement("p"); n.className = "panel alert"; n.textContent = "This picture didn't load. Mark it Wrong, or check your connection."; e.target.replaceWith(n); return; }
     if (e.target.matches && e.target.matches(".item-photo img, .pic img")) (e.target.closest(".pic") || e.target.parentElement).hidden = true;
   }, true);
 
@@ -588,6 +600,7 @@
   var ACT = D.activities.map(function (a) { a.kind = "activities"; return a; });
   var ALL = MISSIONS.concat(VEH, WEP, ACT);
   var BY = {}; ALL.forEach(function (x) { BY[x.id] = x; });
+  WEB_IDS = Object.keys(ITEM_PHOTOS).filter(function (k) { return ITEM_PHOTOS[k].image && BY[k]; });
   var CHS = D.chapters;
   var HELP = D.help || [];
   function helpCard(hp, open) {
@@ -809,7 +822,22 @@
       '<div id="helplist" class="helplist">' + HELP.map(function (hp) { return helpCard(hp, hp.id === focus); }).join("") + "</div>" +
       '<p class="small">Still stuck? Report it to Rockstar at <a href="https://support.rockstargames.com/" target="_blank" rel="noopener">support.rockstargames.com</a>.</p>';
   }
-  var picQueue = [], picKind = "exact", picUrl = "";
+  var picQueue = [], picKind = "exact", picUrl = "", webReview = false;
+  function webNext() { for (var i = 0; i < WEB_IDS.length; i++) if (!WEB[WEB_IDS[i]]) return WEB_IDS[i]; return null; }
+  function webCounts() { var c = { exact: 0, context: 0, wrong: 0, left: 0 }; WEB_IDS.forEach(function (k) { c[WEB[k] || "left"]++; }); return c; }
+  function webReviewPanel() {
+    var k = webNext(), c = webCounts();
+    if (!k) { webReview = false; return ""; }
+    var x = BY[k], p = ITEM_PHOTOS[k];
+    return '<section class="panel assign webrev"><h2>Does this picture match? <span class="small">(' + c.left + " left)</span></h2>" +
+      '<p class="wr-name"><b>' + esc(x.name) + "</b><span>" + esc(chLabel(x.ch)) + (x.where ? ", " + esc(x.where) : "") + "</span></p>" +
+      '<img class="assign-img" src="' + esc(p.image) + '" alt="Web picture for ' + esc(x.name) + '" referrerpolicy="no-referrer">' +
+      '<p class="small">From <a href="' + esc(p.page) + '" target="_blank" rel="noopener noreferrer">' + esc(p.credit || "source page") + "</a></p>" +
+      '<div class="wr-btns"><button class="btn" data-act="webmark" data-v="exact" data-entry="' + esc(k) + '">Shows exactly this</button>' +
+      '<button class="btn ghost" data-act="webmark" data-v="context" data-entry="' + esc(k) + '">Only the area</button>' +
+      '<button class="btn danger" data-act="webmark" data-v="wrong" data-entry="' + esc(k) + '">Wrong picture</button></div>' +
+      '<div class="row end"><button class="textbtn" data-act="webstop">Stop for now</button></div></section>';
+  }
   function picturesPage(back) {
     var h = back + '<h1>Pictures</h1><p class="lede">Add pictures to any mission, car, weapon or activity. They\'re saved on this phone only, work offline and are never uploaded.</p>';
     if (idbFail) h += '<p class="panel alert">This browser won\'t let the app store pictures (private browsing can do this). Open it normally or from the home-screen icon.</p>';
@@ -821,6 +849,12 @@
         '<input type="search" id="picq" class="bigsearch" placeholder="Type a mission, car, weapon…" autocomplete="off" aria-label="Find the entry for this picture">' +
         '<div id="picres" class="picres"></div><div class="row end"><button class="btn ghost" data-act="skippic">Skip this one</button><button class="textbtn" data-act="cancelpics">Stop</button></div></section>';
     }
+    if (webReview) h += webReviewPanel();
+    var wc = webCounts();
+    h += '<section class="panel"><h2>Pictures from the web</h2><p class="small" style="margin-top:0">' + WEB_IDS.length + ' pictures were found on guide sites. Check each one; only the ones you approve show on cards. They load from those sites, so they need a connection.</p>' +
+      '<p class="small">' + (wc.exact + wc.context) + " showing, " + wc.wrong + " hidden, " + wc.left + " to check.</p>" +
+      '<div class="row">' + (wc.left ? '<button class="btn" data-act="webstart">' + (wc.left === WEB_IDS.length ? "Check web pictures" : "Keep checking") + "</button>" : "") +
+      (wc.left < WEB_IDS.length ? '<button class="textbtn" data-act="webreset">Start over</button>' : "") + "</div></section>";
     h += '<section class="panel"><h2>Add your PS5 screenshots</h2><p class="small" style="margin-top:0">Get them onto this phone with the PS App (or the PS5 share menu), then pick several at once. You\'ll match each one to an entry.</p><label class="btn">Choose screenshots<input type="file" id="picbulk" accept="image/*" multiple hidden></label></section>';
     h += '<section class="panel"><h2>Import a picture pack</h2><p class="small" style="margin-top:0">A pack is a .json file made by the image tool on a computer, or exported from another phone. Only verified pictures are imported.</p><label class="btn ghost">Choose pack file<input type="file" id="picpack" accept=".json,application/json" hidden></label></section>';
     var cov = picCoverage();
@@ -958,6 +992,15 @@
         toast(prev.length + " missions ticked", function () { prev.forEach(function (x) { delete S.done[x.id]; }); save(); rerender(); });
       });
     }
+    else if (act === "webstart") { webReview = true; rerender(); var wr = document.querySelector(".webrev"); if (wr) wr.scrollIntoView({ block: "start" }); }
+    else if (act === "webstop") { webReview = false; rerender(); }
+    else if (act === "webmark") {
+      WEB[t.dataset.entry] = t.dataset.v; saveWeb(); loadMedia().then(function () { rerender(); if (!webNext()) toast("All web pictures checked"); });
+    }
+    else if (act === "webreset") {
+      confirmBox("Check web pictures again?", "Your choices are cleared and the web pictures are hidden until you check them.", "Start over", function () { WEB = {}; saveWeb(); loadMedia().then(rerender); });
+    }
+    else if (act === "unweb") { WEB[t.dataset.entry] = "wrong"; saveWeb(); loadMedia().then(function () { rerender(); toast("Picture hidden", function () { delete WEB[t.dataset.entry]; saveWeb(); loadMedia().then(rerender); }); }); }
     else if (act === "rmpic") {
       var pid = t.dataset.pid;
       confirmBox("Remove this picture?", "It's deleted from this phone.", "Remove", function () {
@@ -1121,6 +1164,6 @@
   }
 
   render();
-  loadMedia().then(function () { if (MEDIA_COUNT || (window.LC_MEDIA || []).length) rerender(); });
+  loadMedia().then(function () { if (Object.keys(MEDIA).length) rerender(); });
 })();
 
