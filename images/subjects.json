@@ -24,10 +24,10 @@
     { "id": "c-randy", "name": "Randy", "ch": 3, "for": ["c3-zorrusso"] },
     { "id": "c-halifax", "name": "Halifax", "ch": 3, "for": ["c3-dubious-provenance", "a-halifax"] },
     { "id": "c-yago", "name": "Yago", "ch": 3, "for": ["a-yago-race"] },
-    { "id": "c-andrea", "name": "Andrea", "ch": 4, "for": ["a-find-felipe"] },
+    { "id": "c-andrea", "name": "Andrea", "ch": 4, "for": ["a-find-felipe", "c3-missing-link"] },
     { "id": "c-shayna", "name": "Shayna", "ch": 4, "for": ["a-free-call"] },
-    { "id": "c-yasmani", "name": "Yasmani", "ch": 4, "for": ["a-money-is", "h-raul"] },
-    { "id": "c-valentina", "name": "Valentina", "ch": 4, "for": ["h-raul"] },
+    { "id": "c-yasmani", "name": "Yasmani", "ch": 4, "for": ["a-money-is"] },
+    { "id": "c-valentina", "name": "Valentina", "ch": 4, "for": ["c4-party-hard"] },
     { "id": "c-nate", "name": "Nate", "ch": 4, "for": ["c4-cash-injections"] }
   ],
   "locations": [

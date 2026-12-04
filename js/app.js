@@ -525,8 +525,12 @@
     });
   }
   function dataUrlToBlob(d) {
-    var m = /^data:([^;,]+);base64,(.*)$/.exec(d || ""); if (!m || !/^image\//.test(m[1])) return null;
-    var bin = atob(m[2]), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    var m = typeof d === "string" && /^data:([^;,]+);base64,(.*)$/.exec(d); if (!m || !/^image\//.test(m[1])) return null;
+    var bin;
+    try { bin = atob(m[2]); } catch (e) { return null; }
+    if (!bin.length) return null;
+    var a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
     return new Blob([a], { type: m[1] });
   }
   function blobToDataUrl(b) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(b); }); }
@@ -545,20 +549,33 @@
     var d; try { d = JSON.parse(text); } catch (e) { return Promise.reject(new Error("That file isn't a picture pack")); }
     if (!d || d.app !== "leonida-image-pack" || !Array.isArray(d.images)) return Promise.reject(new Error("That file isn't a Leonida picture pack"));
     persistStorage();
-    var have = {}; Object.keys(MEDIA).forEach(function (k) { MEDIA[k].forEach(function (r) { if (r.sha) have[k + "|" + r.sha + "|" + r.status] = 1; }); });
     var ok = 0, skipped = 0, recs = [];
     d.images.forEach(function (im) {
+      if (!im || typeof im !== "object") { skipped++; return; }
       var entry = String(im.entry || ""), status = String(im.status || "");
-      if (!BY[entry] || !SHOW_STATUS[status]) { skipped++; return; }
-      if (im.sha && have[entry + "|" + im.sha + "|" + status]) { skipped++; return; }
-      var b = dataUrlToBlob(im.data); if (!b) { skipped++; return; }
+      if (!Object.prototype.hasOwnProperty.call(BY, entry) || !Object.prototype.hasOwnProperty.call(SHOW_STATUS, status)) { skipped++; return; }
+      var b = dataUrlToBlob(im.data);
+      if (!b) { skipped++; return; }
       recs.push({ id: newId(), entry: entry, status: status, origin: im.own ? "own" : "pack", label: String(im.label || ""), credit: String(im.credit || ""),
         page: /^https:\/\//.test(im.page || "") ? String(im.page) : "", source: String(im.source || ""), permission: String(im.permission || ""), sha: String(im.sha || ""), blob: b, added: Date.now() });
-      ok++;
     });
-    return idbDo("readwrite", function (s) { var last; recs.forEach(function (r) { last = s.put(r); }); return last; })
-      .then(function () { return loadMedia(); }).then(function () { return { ok: ok, skipped: skipped }; });
+    function pictureKey(r) { return r.entry + "|" + r.sha + "|" + r.status; }
+    return idbDo("readwrite", function (s) {
+      var saved = s.getAll();
+      saved.onsuccess = function () {
+        var have = new Set(saved.result.filter(function (r) { return r.sha; }).map(pictureKey));
+        recs.forEach(function (r) {
+          var key = pictureKey(r);
+          if (r.sha && have.has(key)) { skipped++; return; }
+          if (r.sha) have.add(key);
+          s.put(r);
+          ok++;
+        });
+      };
+      return saved;
+    }).then(function () { return loadMedia(); }).then(function () { return { ok: ok, skipped: skipped }; });
   }
+
   function exportPack() {
     return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) {
       return Promise.all((all || []).map(function (r) {

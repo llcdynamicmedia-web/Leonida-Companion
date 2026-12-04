@@ -32,7 +32,8 @@ async def run(p, dev):
     await pg.set_input_files("#picbulk",["/tmp/fxshots/shot0.jpg","/tmp/fxshots/shot1.jpg"]); await pg.wait_for_selector(".assign-img")
     ok(t+" assign queue shows 2", "2 left" in await pg.inner_text(".assign h2"))
     await pg.fill("#picq","bunto"); await pg.wait_for_timeout(150)
-    await pg.locator('[data-act="assignpic"][data-entry="w-bronto"]').click(); await pg.wait_for_timeout(800)
+    await pg.locator('[data-act="assignpic"][data-entry="w-bronto"]').click()
+    await pg.wait_for_function("document.querySelector('.assign h2')?.textContent.includes('1 left')")
     ok(t+" assigned, queue advances", "1 left" in await pg.inner_text(".assign h2"))
     await pg.click('[data-act="skippic"]'); await pg.wait_for_timeout(200)
     ok(t+" queue done", await pg.locator(".assign").count()==0)
@@ -63,6 +64,24 @@ async def run(p, dev):
     ok(t+" non-image rejected cleanly", await pg.locator("#i-v-firebug .pic").count()==0 and not errs)
     ok(t+" no external image requests", not ext, ext[:3])
     ok(t+" no JS errors", not errs, errs[:3])
+    await pg.goto(BASE+"#/more/pictures")
+    fixture = next(im for im in json.load(open(PACK, encoding="utf-8"))["images"] if im["entry"] == "v-firebug")
+    mixed = {"app": "leonida-image-pack", "images": [
+        None, dict(fixture, data="data:image/jpeg;base64,%%%", sha="corrupt"),
+        dict(fixture, entry="constructor"), dict(fixture, status="constructor"),
+        fixture, fixture,
+    ]}
+    await pg.set_input_files("#picpack", {
+        "name": "mixed.json", "mimeType": "application/json",
+        "buffer": json.dumps(mixed).encode("utf-8"),
+    })
+    await pg.wait_for_function("document.getElementById('toast').textContent.includes('imported')", timeout=8000)
+    ok(t+" skips malformed and repeated rows in a single pack",
+       "1 pictures imported, 5 skipped" in await pg.inner_text("#toast"),
+       await pg.inner_text("#toast"))
+    await pg.goto(BASE+"#/garage?focus=v-firebug")
+    await pg.wait_for_selector("#i-v-firebug .item-photo img")
+    ok(t+" valid row survives mixed pack", await pg.locator("#i-v-firebug .pic").count() == 1)
     await b.close()
 async def main():
     async with async_playwright() as p:
