@@ -9,7 +9,7 @@
 
 :root{
   --night:#140b1f;--dusk:#21132f;--dusk2:#2b1a3c;--line:#3a2750;--hair:rgba(246,238,230,.09);
-  --bone:#f6eee6;--mute:#b9a7c9;--dim:#8a7699;
+  --bone:#f6eee6;--mute:#bdacd0;--dim:#a08db3;
   --mango:#ffb547;--coral:#ff5c7a;--teal:#2ec4b6;--gold:#e9c46a;--lilac:#b69cff;
   --top:calc(54px + env(safe-area-inset-top));--bot:calc(58px + max(env(safe-area-inset-bottom) - 8px, 6px));
   --disp:"Big Shoulders",Impact,"Arial Narrow",sans-serif;
@@ -279,3 +279,15 @@ input.bigsearch{width:100%;min-height:54px;margin:0 0 12px;background:var(--bone
 /* chapter picker on Home never cuts off Ch 5 */
 .chips[aria-label="chapter"]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}
 .chips[aria-label="chapter"] .chip{padding:0 4px;min-height:44px}
+
+/* audit fixes */
+.head .item-photo{margin:10px 0 2px}
+.ponr summary,.tips summary{min-height:44px}
+.ponr,.tips{padding-top:4px;padding-bottom:4px}
+.ponr[open],.tips[open]{padding-bottom:12px}
+.switch{box-sizing:content-box;border:6px solid transparent;background-clip:padding-box}
+.stamp span{font-size:12.5px}
+.chtab span{font-size:13px}
+.photo-credit small{font-size:13px}
+.head .item-photo{width:min(100%,220px);border-radius:12px}
+.head .item-photo img{object-fit:cover}
