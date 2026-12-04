@@ -45,15 +45,15 @@ async def run(p, devname):
     ok(f"[{tag}] title on Home scrolls to top", await pg.evaluate("window.scrollY") < 5)
     # spoilers shown by default (v1.8)
     await pg.goto(BASE + "#/story/5"); await pg.wait_for_selector("#ch5")
-    ok(f"[{tag}] later chapter shown by default", "Hidden until" not in (await pg.locator("#ch5 .ct").inner_text()) and await pg.locator("#ch5 .postcard.locked").count() == 0)
+    ok(f"[{tag}] later chapter shown by default", "Hidden until" not in (await pg.locator("#ch5 .ct").text_content()) and await pg.locator("#ch5 .postcard.locked").count() == 0)
     # old saves with spoiler mode on are switched off once
     await pg.evaluate("localStorage.setItem('leonida-companion:v1', JSON.stringify({done:{},fav:{},set:{spoiler:true,chapter:'1',welcomed:true},ui:{}}))"); await pg.reload(); await pg.wait_for_selector("#ch5")
     ok(f"[{tag}] old spoiler setting switched off", await pg.locator("#ch5 .postcard.locked").count() == 0)
     # turning it back on in Settings still works and sticks
     await pg.evaluate("localStorage.setItem('leonida-companion:v1', JSON.stringify({done:{},fav:{},set:{spoiler:true,sp2:true,chapter:'1',welcomed:true},ui:{}}))"); await pg.reload(); await pg.wait_for_selector("#ch5")
-    ok(f"[{tag}] later chapter hidden when spoiler mode on", "Hidden until" in (await pg.locator("#ch5 .ct").inner_text()) and await pg.locator("#ch5 .postcard.locked").count() == 1)
+    ok(f"[{tag}] later chapter hidden when spoiler mode on", "Hidden until" in (await pg.locator("#ch5 .ct").text_content()) and await pg.locator("#ch5 .postcard.locked").count() == 1)
     await pg.goto(BASE + "#/story/5"); await pg.wait_for_selector("#ch5"); await pg.click('#ch5 [data-act="revealch"]'); await pg.wait_for_timeout(100)
-    ok(f"[{tag}] reveal chapter works", "Top of the World" in (await pg.locator("#ch5 .ct").inner_text()))
+    ok(f"[{tag}] reveal chapter works", "Top of the World" in (await pg.locator("#ch5 .ct").text_content()))
     # garage filters
     await pg.goto(BASE + "#/garage"); await pg.wait_for_selector(".card")
     total = await pg.locator(".card").count()

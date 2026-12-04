@@ -601,6 +601,7 @@
     return rows.concat(chs);
   }
   // A picture that fails to load (removed file, storage cleared) never breaks the card.
+  document.addEventListener("error", function (e) { if (e.target.classList && e.target.classList.contains("pc-art")) e.target.remove(); }, true);
   view.addEventListener("error", function (e) {
     if (e.target.matches && e.target.matches(".webrev .assign-img")) {
       if (!navigator.onLine) { var n = document.createElement("p"); n.className = "panel alert"; n.textContent = "You're offline. Web pictures need a connection."; e.target.replaceWith(n); return; }
@@ -773,12 +774,20 @@
       palm(22, 1.05, false) + palm(396, 0.7, true) +
       '<rect width="400" height="220" fill="#140b1f" opacity=".12"/></svg>';
   }
+  /* Chapter banners load from their source sites (credited in the README); offline, the drawn scene shows instead. */
+  var BANNERS = {
+    1: "https://media.gtaboom.com/variants/1920/media/images/a3/fd/State_of_Leonida_-_Leonida_Keys_Image_1.jpg",
+    2: "https://www.powerpyx.com/wp-content/uploads/gta-6-walkthrough-coffee-break-4.jpg",
+    3: "https://www.powerpyx.com/wp-content/uploads/gta6-walkthrough-the-cartel-heist-2.jpg",
+    4: "https://cdn.mos.cms.futurecdn.net/MS7yyZ764EiVuA3ByziuDn.jpg",
+    5: "https://media.altchar.com/prod/images/gm_featured_image/06332c0dcc1e-gta-6-vice-city.jpg"
+  };
   function postcard(ch, list, href, locked) {
     var tag = href ? "a" : "div", titleTag = href ? "span" : "h2";
     var title = locked ? "Hidden until you get here" : esc(ch.title);
     return "<" + tag + ' class="postcard postcard-' + ch.n + (locked ? " locked" : "") + '"' +
       (href ? ' href="' + href + '"' : "") + ">" + scene(ch.n) +
-      (locked ? "" : '<img class="pc-art" src="images/chapters/chapter-' + ch.n + '.webp" alt="" decoding="async">') +
+      (locked || !BANNERS[ch.n] ? "" : '<img class="pc-art" src="' + BANNERS[ch.n] + '" alt="" decoding="async" referrerpolicy="no-referrer">') +
       '<div class="pc-in"><div class="pc-meta"><span>Chapter ' + ch.n + '</span>' +
       (locked ? "" : '<span class="place">' + esc(ch.area) + "</span>") + "</div>" +
       "<" + titleTag + ' class="pc-title' + (href ? "" : " ct") + '">' + title + "</" + titleTag + ">" +

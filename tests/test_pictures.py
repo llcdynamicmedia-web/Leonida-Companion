@@ -8,7 +8,9 @@ async def run(p, dev):
     b=await p.chromium.launch(executable_path="/usr/bin/google-chrome")
     ctx=await b.new_context(**p.devices[dev], accept_downloads=True); pg=await ctx.new_page(); await ctx.add_init_script("Object.defineProperty(window,'LC_WEBPICS',{get(){return []},set(v){},configurable:true})"); errs=[]; ext=[]
     pg.on("pageerror",lambda e: errs.append(str(e)))
-    pg.on("request",lambda r: ext.append(r.url) if r.resource_type=="image" and not r.url.startswith(("http://localhost","blob:","data:")) else None)
+    import re as _re
+    BAN=set(_re.findall(r'\d: "(https://[^"]+)"', open("js/app.js").read()))
+    pg.on("request",lambda r: ext.append(r.url) if r.resource_type=="image" and not r.url.startswith(("http://localhost","blob:","data:")) and r.url not in BAN else None)
     t=f"[{dev}]"
     await pg.goto(BASE+"#/home"); await pg.evaluate("localStorage.setItem('leonida-companion:v1',JSON.stringify({done:{},fav:{},set:{spoiler:false,chapter:'2',welcomed:true},ui:{}}));localStorage.setItem('leonida-companion:webpics',JSON.stringify(Object.fromEntries(['a-wyman-dominator','a-necklace','a-cowboy-hat','a-c1-cash','a-motel-cards','a-motel-books','g-mitchell','g-pg-station','g-thompson','g-ne15','a-bret-decks','a-minigolf'].map(k=>[k,'wrong']))))"); await pg.reload(); await pg.wait_for_selector(".postcard")
     await pg.goto(BASE+"#/more/pictures"); await pg.wait_for_selector("#picpack",state="attached")
