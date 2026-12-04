@@ -454,8 +454,12 @@
     if (r.blob && !r.url) r.url = URL.createObjectURL(r.blob);
     (MEDIA[r.entry] = MEDIA[r.entry] || []).push(r); MEDIA_COUNT += (r.origin === "site" || r.origin === "web") ? 0 : 1;
   }
+  /* Checked 2026-12-04 by viewing each image: real GTA VI, subject matches (see images/audit-2026-12-04.json).
+     The other 52 come from GTABase, which blocks other sites from showing its images. */
+  var WEB_DEFAULT = {"a-wyman-dominator": "exact", "a-necklace": "exact", "a-cowboy-hat": "exact", "a-c1-cash": "context", "a-motel-cards": "context", "a-motel-books": "context", "g-mitchell": "context", "g-pg-station": "context", "g-thompson": "context", "g-ne15": "context", "a-bret-decks": "context", "a-minigolf": "context"};
   var WEB_KEY = "leonida-companion:webpics", WEB = {};
   try { WEB = JSON.parse(localStorage.getItem(WEB_KEY) || "{}") || {}; } catch (e) { WEB = {}; }
+  Object.keys(WEB_DEFAULT).forEach(function (k) { if (!WEB[k]) WEB[k] = WEB_DEFAULT[k]; });
   function saveWeb() { try { localStorage.setItem(WEB_KEY, JSON.stringify(WEB)); } catch (e) {} }
   var WEB_IDS = [];
   function addWebRecs() {
@@ -1001,7 +1005,7 @@
       WEB[t.dataset.entry] = t.dataset.v; saveWeb(); loadMedia().then(function () { rerender(); if (!webNext()) toast("All web pictures checked"); });
     }
     else if (act === "webreset") {
-      confirmBox("Check web pictures again?", "Your choices are cleared and the web pictures are hidden until you check them.", "Start over", function () { WEB = {}; saveWeb(); loadMedia().then(rerender); });
+      confirmBox("Check web pictures again?", "Your choices are cleared and the web pictures are hidden until you check them.", "Start over", function () { WEB = {}; Object.keys(WEB_DEFAULT).forEach(function (k) { WEB[k] = WEB_DEFAULT[k]; }); saveWeb(); loadMedia().then(rerender); });
     }
     else if (act === "unweb") { WEB[t.dataset.entry] = "wrong"; saveWeb(); loadMedia().then(function () { rerender(); toast("Picture hidden", function () { delete WEB[t.dataset.entry]; saveWeb(); loadMedia().then(rerender); }); }); }
     else if (act === "rmpic") {

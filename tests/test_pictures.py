@@ -10,7 +10,7 @@ async def run(p, dev):
     pg.on("pageerror",lambda e: errs.append(str(e)))
     pg.on("request",lambda r: ext.append(r.url) if r.resource_type=="image" and not r.url.startswith(("http://localhost","blob:","data:")) else None)
     t=f"[{dev}]"
-    await pg.goto(BASE+"#/home"); await pg.evaluate("localStorage.setItem('leonida-companion:v1',JSON.stringify({done:{},fav:{},set:{spoiler:false,chapter:'2',welcomed:true},ui:{}}))"); await pg.reload(); await pg.wait_for_selector(".postcard")
+    await pg.goto(BASE+"#/home"); await pg.evaluate("localStorage.setItem('leonida-companion:v1',JSON.stringify({done:{},fav:{},set:{spoiler:false,chapter:'2',welcomed:true},ui:{}}));localStorage.setItem('leonida-companion:webpics',JSON.stringify(Object.fromEntries(['a-wyman-dominator','a-necklace','a-cowboy-hat','a-c1-cash','a-motel-cards','a-motel-books','g-mitchell','g-pg-station','g-thompson','g-ne15','a-bret-decks','a-minigolf'].map(k=>[k,'wrong']))))"); await pg.reload(); await pg.wait_for_selector(".postcard")
     await pg.goto(BASE+"#/more/pictures"); await pg.wait_for_selector("#picpack",state="attached")
     await pg.set_input_files("#picpack",PACK); await pg.wait_for_function("document.getElementById('toast').textContent.includes('imported')",timeout=8000)
     ok(t+" pack import", "7 pictures imported" in await pg.inner_text("#toast"), await pg.inner_text("#toast"))
