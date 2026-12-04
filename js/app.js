@@ -611,14 +611,15 @@
 
   /* ---------- storage (per device, per browser) ---------- */
   var mem = null;
-  function blank() { return { done: {}, fav: {}, set: { spoiler: true, chapter: "auto", welcomed: false }, ui: {} }; }
+  function blank() { return { done: {}, fav: {}, set: { spoiler: false, chapter: "auto", welcomed: false, sp2: true }, ui: {} }; }
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
       if (s && typeof s === "object") {
         var b = blank();
         b.done = s.done || {}; b.fav = s.fav || {}; b.ui = s.ui || {};
-        b.set.spoiler = s.set && typeof s.set.spoiler === "boolean" ? s.set.spoiler : true;
+        // v1.8: spoilers shown for everyone by default; earlier saves are switched off once.
+        b.set.spoiler = s.set && s.set.sp2 && typeof s.set.spoiler === "boolean" ? s.set.spoiler : false;
         b.set.chapter = s.set && s.set.chapter ? String(s.set.chapter) : "auto";
         b.set.welcomed = !!(s.set && s.set.welcomed);
         return b;
@@ -1124,7 +1125,7 @@
     confirmBox("Replace progress?", "Importing replaces the ticks and favorites on this device.", "Import", function () {
       var clean = function (o) { var r = {}; Object.keys(o || {}).forEach(function (k) { if (BY[k]) r[k] = 1; }); return r; };
       S.done = clean(d.done); S.fav = clean(d.fav);
-      if (d.set) { S.set.spoiler = d.set.spoiler !== false; S.set.chapter = d.set.chapter ? String(d.set.chapter) : "auto"; }
+      if (d.set) { S.set.spoiler = d.set.spoiler === true && !!d.set.sp2; S.set.chapter = d.set.chapter ? String(d.set.chapter) : "auto"; }
       save(); render(); toast("Progress imported");
     });
   }
