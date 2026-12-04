@@ -6,11 +6,11 @@ An unofficial GTA VI story-mode companion for phones. It tracks:
 - unique cars, garages and weapons
 - robberies, side missions, encounters and collectibles
 
-There are no accounts and nothing is sent to a server. Each phone keeps its own progress in its browser. It's a static site with no build step, so it runs on GitHub Pages and works offline after the first visit.
+There are no accounts; progress stays on the device. External reference thumbnails load from their credited source websites when online. Each phone keeps its own progress in its browser. It's a static site with no build step, so it runs on GitHub Pages and works offline after the first visit.
 
 **Live site:** https://llcdynamicmedia-web.github.io/leonida-companion/
 
-> Fan-made guide, not affiliated with Rockstar Games or Take-Two Interactive. No game images are included.
+> Fan-made guide, not affiliated with Rockstar Games or Take-Two Interactive. Reference thumbnails are displayed from credited external URLs; images are not stored in this repository.
 
 ## Features
 - **Home:** overall %, current chapter, next recommended task, collection stats and missable warnings.
@@ -20,6 +20,7 @@ There are no accounts and nothing is sent to a server. Each phone keeps its own 
 - **Spoiler-free mode:** blurs later chapters until you reveal them.
 - **Backup and restore:** download a JSON file, or copy/paste a backup code. Reset asks for confirmation first.
 - **Installable PWA:** works offline and opens full-screen from the home screen.
+- **Reference photos:** matched thumbnails and source links on item cards.
 - **Labels:** every entry links its sources. `UNVERIFIED` means only one guide reports it, or guides disagree. `MISSABLE` means confirmed lost. `MAY CLOSE` means timed, or hedged by its sources.
 
 ## Install on a phone
@@ -81,6 +82,7 @@ The app was tested with Playwright, using iPhone 13 and Pixel 7 emulation. The c
 - console errors and missing files
 
 ## Known gaps
-- Item photos aren't included, because game screenshots are copyrighted.
+- Reference thumbnails require an internet connection and depend on external image hosts. Entries without a verified thumbnail provide a linked reference guide.
 - Chapters 4 and 5 have less missable and unique-item research than Chapters 1–3.
 - Items marked UNVERIFIED should be checked in-game, and patches may move spawns.
+
