@@ -38,6 +38,20 @@
   var ALL = MISSIONS.concat(VEH, WEP, ACT);
   var BY = {}; ALL.forEach(function (x) { BY[x.id] = x; });
   var CHS = D.chapters;
+  var HELP = D.help || [];
+  function helpCard(hp, open) {
+    return '<details class="help" id="h-' + esc(hp.id) + '"' + (open ? " open" : "") + '><summary><span>' + esc(hp.q) + "</span>" + (hp.status === "reported" ? '<span class="b unv">UNVERIFIED</span>' : "") + (hp.ch ? '<span class="b ch">Ch ' + hp.ch + "</span>" : "") + "</summary><ol>" +
+      hp.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" + sources(hp.src) + "</details>";
+  }
+  function helpMatches(term) {
+    var words = norm(term).split(/\s+/).filter(Boolean);
+    if (!words.length) return HELP.slice();
+    return HELP.map(function (hp) {
+      var hay = norm(hp.q + " " + hp.k + " " + hp.steps.join(" ")), q = norm(hp.q + " " + hp.k), score = 0;
+      words.forEach(function (w) { if (q.indexOf(w) >= 0) score += 3; else if (hay.indexOf(w) >= 0) score += 1; else if (w.length > 3 && hay.indexOf(w.slice(0, -1)) >= 0) score += 1; });
+      return { hp: hp, score: score };
+    }).filter(function (r) { return r.score >= Math.max(1, words.length); }).sort(function (a, b) { return b.score - a.score; }).map(function (r) { return r.hp; });
+  }
 
   function pct(list) { if (!list.length) return 0; var d = list.filter(function (x) { return S.done[x.id]; }).length; return Math.round(d / list.length * 100); }
   function count(list) { return list.filter(function (x) { return S.done[x.id]; }).length + "/" + list.length; }
@@ -127,29 +141,28 @@
     var nextMain = MISSIONS.filter(function (m) { return m.ch === c && !S.done[m.id]; })[0];
     var rank = function (x) { return (x.miss === "hard" ? 0 : 2) + (x.status === "reported" ? 1 : 0) + (/Ultimate Edition/.test(x.name) ? 4 : 0); };
     var todo = missables.slice().sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 3); if (nextMain) todo.push(nextMain);
-    var h = "";
+    var h = '<button class="askbar" data-act="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Stuck? Search what to do…</span></button>';
     if (!S.set.welcomed) {
       h += '<section class="panel welcome"><h2 style="margin:0 0 6px">Welcome! Where are you in the story?</h2><p class="small" style="margin:0 0 12px">Pick your chapter so tips, warnings and spoiler protection match your game. You can change it any time.</p><div class="pick">' +
         CHS.map(function (c) { return '<button class="btn ghost" data-act="pickch" data-ch="' + c.n + '">Chapter ' + c.n + "<small>" + esc(c.area) + "</small></button>"; }).join("") +
         '</div><p class="small" style="margin:12px 0 0">Already partway through? In Story, open your current mission and tap <b>I\'m up to here</b> to tick everything before it.</p><div class="row end" style="margin-top:6px"><button class="textbtn" data-act="welcomed">Skip</button></div></section>';
     }
-    h += '<section class="panel hero"><div class="small">Overall completion</div><div class="big">' + pct(ALL) + '%</div><div class="bar"><i style="width:' + pct(ALL) + '%"></i></div><div class="small">' + count(ALL) + " items tracked on this device</div></section>";
-    h += '<section class="panel"><div class="small">Continue · Chapter ' + c + " · " + esc(ch.area) + '</div><h2 style="margin:4px 0 6px">' + esc(ch.title) + '</h2><div class="bar"><i style="width:' + pct(chItems) + '%"></i></div><div class="row" style="justify-content:space-between"><span class="small">' + count(chItems) + ' done in this chapter</span><a class="btn" href="#/story/' + c + '">Open chapter</a></div></section>';
+    h += '<section class="panel hero"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="small">Chapter ' + c + " · " + esc(ch.area) + '</div><h2 style="margin:2px 0 0">' + esc(ch.title) + '</h2></div><div class="big">' + pct(chItems) + '%</div></div><div class="bar"><i style="width:' + pct(chItems) + '%"></i></div><div class="row" style="justify-content:space-between"><span class="small">' + count(chItems) + " this chapter · " + pct(ALL) + '% overall</span><a class="btn" href="#/story/' + c + '">Open chapter</a></div></section>';
     if (todo.length) {
       h += '<section class="panel next"><h2 style="margin:0 0 8px">Do next</h2><div class="todo">' + todo.map(function (x) {
         var href = "#/" + (x.kind === "mission" ? "story/" + c : x.kind) + "?focus=" + esc(x.id);
         return '<a class="todoi" href="' + href + '"><b>' + esc(x.name) + "</b><span>" + (x.kind === "mission" ? "Next main mission" : (x.miss === "hard" ? "Missable" : "May close") + " · before " + esc(ch.ponr)) + (x.status === "reported" ? " · unverified" : "") + "</span></a>";
-      }).join("") + "</div></section>";
+      }).join("") + "</div>" + (missables.length > 3 ? '<a class="textbtn" style="padding:0" href="#/story/' + c + '">See all ' + missables.length + " things to do before " + esc(ch.ponr) + " ›</a>" : "") + "</section>";
     }
+    h += '<section class="panel"><h2 style="margin:0 0 8px">Common problems</h2><div class="todo">' + ["h-next-mission", "h-stalled", "h-save", "h-car-gone"].map(function (id) {
+      var hp = HELP.filter(function (x) { return x.id === id; })[0];
+      return hp ? '<a class="todoi" href="#/help?focus=' + id + '"><b>' + esc(hp.q) + "</b></a>" : "";
+    }).join("") + '</div><a class="textbtn" style="padding:0" href="#/help">All ' + HELP.length + " answers ›</a></section>";
     if (ch.tips && ch.tips.length) {
       h += '<section class="panel tipbox"><h2 style="margin:0 0 6px">Chapter ' + c + ' tip</h2><p style="margin:0">' + esc(ch.tips[tipIndex(ch)][0]) + '</p><a class="textbtn" style="padding:0" href="#/story/' + c + '">All chapter ' + c + " tips ›</a></section>";
     }
     h += '<h2>Collection</h2><div class="stats">' +
       stat("Story missions", MISSIONS, "#/story") + stat("Vehicles & garages", VEH, "#/garage") + stat("Unique weapons", WEP, "#/weapons") + stat("Activities", ACT, "#/activities") + "</div>";
-    if (missables.length) {
-      h += '<section class="panel alert" style="margin-top:14px"><h3>Before ' + esc(ch.ponr) + "</h3><p class=\"small\" style=\"margin-top:0\">" + esc(ch.ponrNote) + '</p><ul style="padding-left:18px;margin:8px 0 0">' +
-        missables.slice(0, 8).map(function (x) { return '<li><a href="#/' + x.kind + "?focus=" + esc(x.id) + '">' + esc(x.name) + "</a>" + (x.status === "reported" ? ' <span class="b unv">UNVERIFIED</span>' : "") + "</li>"; }).join("") + "</ul></section>";
-    }
     h += '<h2>Playing chapter</h2>' + chips("chapter", [["auto", "Auto"]].concat(CHS.map(function (x) { return [String(x.n), "Ch " + x.n]; })), S.set.chapter) +
       '<p class="small">Auto follows your story ticks. Badges: <span class="b miss">MISSABLE</span> lost at chapter end · <span class="b soft">MAY CLOSE</span> timed or hedged · <span class="b unv">UNVERIFIED</span> double-check in game.</p>';
     return h;
@@ -176,10 +189,16 @@
     return h;
   }
 
-  var GUIDE_LINKS = [["howto", "How to use this app"], ["protips", "Pro tips"], ["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
+  function helpPage(focus) {
+    return '<h1>Stuck? Find what to do</h1><p class="lede">Type what\'s wrong in plain words, like “car gone” or “no mission”.</p>' +
+      '<input type="search" id="helpq" class="bigsearch" placeholder="What\'s the problem?" aria-label="Search help" autocomplete="off" enterkeyhint="search">' +
+      '<div id="helplist" class="helplist">' + HELP.map(function (hp) { return helpCard(hp, hp.id === focus); }).join("") + "</div>" +
+      '<p class="small">Still stuck? Report it to Rockstar at <a href="https://support.rockstargames.com/" target="_blank" rel="noopener">support.rockstargames.com</a>.</p>';
+  }
+  var GUIDE_LINKS = [["help", "Stuck? Find what to do"], ["howto", "How to use this app"], ["protips", "Pro tips"], ["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
   function more(sub) {
     if (!sub) {
-      return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/more/' + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked UNVERIFIED comes from a single guide or from guides that disagree.</p>";
+      return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/' + (g[0] === "help" ? "" : "more/") + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked UNVERIFIED comes from a single guide or from guides that disagree.</p>";
     }
     var back = '<a class="back" href="#/more">‹ More</a>';
     var g = D.guides[sub];
@@ -214,7 +233,7 @@
   }
 
   /* ---------- router ---------- */
-  var TABS = ["home", "story", "garage", "weapons", "activities", "more"];
+  var TABS = ["home", "story", "garage", "weapons", "activities", "more", "help"];
   function parse() {
     var raw = (location.hash || "#/home").slice(1);
     var q = raw.split("?"), parts = q[0].replace(/^\//, "").split("/");
@@ -229,16 +248,20 @@
       revealed[it.id] = true;
       if (r.tab !== "story") { pg.ch = "all"; pg.st = "all"; pg.cat = "all"; pg.miss = "0"; }
     }
-    if (r.tab === "home") h = home();
+    if (r.tab === "help") h = helpPage(r.focus);
+    else if (r.tab === "home") h = home();
     else if (r.tab === "story") h = story(r.sub || (r.focus && BY[r.focus] ? BY[r.focus].ch : ""));
     else if (r.tab === "garage") h = listPage("garage", "Garage", "Unique cars, garages and how to keep them", VEH, [["vehicle", "Vehicles"], ["garage", "Garages"]]);
     else if (r.tab === "weapons") h = listPage("weapons", "Weapons", "Unique and named weapons", WEP);
     else if (r.tab === "activities") h = listPage("activities", "Activities", "Robberies, side missions, encounters and collectibles", ACT, [["robbery", "Robberies"], ["side", "Side missions"], ["encounter", "Encounters"], ["collectible", "Collectibles"], ["secret", "Secrets"]]);
     else h = more(r.sub);
     view.innerHTML = h;
-    document.querySelectorAll(".tabbar a").forEach(function (a) { if (a.dataset.tab === r.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.querySelectorAll(".tabbar a").forEach(function (a) { if (a.dataset.tab === (r.tab === "help" ? "more" : r.tab)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.getElementById("topSub").textContent = "Chapter " + curCh() + " · " + CHS[curCh() - 1].area;
-    if (r.focus) {
+    if (r.tab === "help" && r.focus) {
+      var hel = document.getElementById("h-" + r.focus);
+      if (hel) setTimeout(function () { hel.scrollIntoView({ block: "start" }); }, 30);
+    } else if (r.focus) {
       var el = document.getElementById("i-" + r.focus);
       if (el) { openCard(el, true); el.classList.add("flash"); setTimeout(function () { el.scrollIntoView({ block: "center" }); }, 30); }
     } else if (r.tab !== lastTab) { window.scrollTo(0, 0); }
@@ -282,6 +305,7 @@
         toast(earlier.length + " missions ticked", function () { earlier.forEach(function (x) { delete S.done[x.id]; }); save(); render(); });
       });
     }
+    else if (act === "ask") { openSearch(); }
     else if (act === "welcomed") { S.set.welcomed = true; save(); rerender(); }
     else if (act === "upto") {
       var m = BY[id], prev = MISSIONS.filter(function (x) { return x.idx < m.idx && !S.done[x.id]; });
@@ -300,6 +324,11 @@
     else if (act === "copy") { copyCode(); }
     else if (act === "import") { importText(document.getElementById("impText").value); }
     else if (act === "install" && deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; render(); }); }
+  });
+  view.addEventListener("input", function (e) {
+    if (e.target.id !== "helpq") return;
+    var v = e.target.value.trim(), list = helpMatches(v), box = document.getElementById("helplist");
+    box.innerHTML = list.length ? list.map(function (hp, i) { return helpCard(hp, v && i === 0); }).join("") : '<p class="empty">No answer for that yet. Try fewer words, or search everything with the search button at the top.</p>';
   });
   view.addEventListener("change", function (e) {
     if (e.target.id === "chSel") { S.set.chapter = e.target.value; save(); rerender(); toast("Current chapter updated"); }
@@ -367,12 +396,18 @@
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’'“”"]/g, ""); }
   function doSearch() {
     var term = norm(q.value.trim());
-    if (term.length < 2) { res.innerHTML = '<p class="empty">Type at least 2 letters. Try “Dominator”, “safe”, “Moses” or “missable”.</p>'; return; }
+    if (term.length < 2) {
+      res.innerHTML = '<p class="sub">COMMON PROBLEMS</p>' + HELP.slice(0, 6).map(function (hp) { return helpCard(hp, false); }).join("") + '<p class="small" style="padding:6px 2px">Or search any mission, car, gun, place or tip.</p>';
+      return;
+    }
     var words = term.split(/\s+/);
     var hits = ALL.filter(function (x) {
       var hay = norm([x.name, x.where, x.how, x.keep, x.miss ? "missable" : "", x.status === "reported" ? "unverified" : "", "chapter " + x.ch].join(" "));
       return words.every(function (w) { return hay.indexOf(w) >= 0; });
     }).slice(0, 60);
+    var hh = helpMatches(term).slice(0, 4);
+    var tips = [];
+    CHS.forEach(function (c) { (c.tips || []).forEach(function (t) { var n = norm(t[0]); if (words.every(function (w) { return n.indexOf(w) >= 0; })) tips.push({ c: c, t: t[0] }); }); });
     var gh = GUIDE_INDEX.filter(function (g) { return words.every(function (w) { return norm(g.txt).indexOf(w) >= 0; }); });
     var label = { mission: "Story", garage: "Garage", weapons: "Weapons", activities: "Activities" };
     var out = hits.map(function (x) {
@@ -380,14 +415,17 @@
       var href = x.kind === "mission" ? "#/story/" + x.ch + "?focus=" + x.id : "#/" + x.kind + "?focus=" + x.id;
       return '<a class="res" href="' + href + '"><b>' + (sp ? "Hidden (Chapter " + x.ch + " spoiler)" : esc(x.name)) + "</b><span>" + label[x.kind] + " · " + chLabel(x.ch) + (x.miss === "hard" ? " · Missable" : "") + "</span></a>";
     }).join("") + gh.map(function (g) { return '<a class="res" href="#/more/' + g.k + '"><b>' + esc(g.title) + "</b><span>Guide</span></a>"; }).join("");
-    res.innerHTML = out || '<p class="empty">No matches.</p>';
+    var helpOut = hh.length ? '<p class="sub">WHAT TO DO</p>' + hh.map(function (hp, i) { return helpCard(hp, i === 0); }).join("") : "";
+    var tipOut = tips.length ? '<p class="sub">TIPS</p>' + tips.slice(0, 6).map(function (t) { var sp = S.set.spoiler && t.c.n > curCh() && !revealed["ch" + t.c.n]; return '<a class="res" href="#/story/' + t.c.n + '"><b>' + (sp ? "Hidden (Chapter " + t.c.n + " tip)" : esc(t.t)) + "</b><span>Chapter " + t.c.n + " tip</span></a>"; }).join("") : "";
+    var itemOut = out ? '<p class="sub">MISSIONS, CARS, GUNS & MORE</p>' + out : "";
+    res.innerHTML = (helpOut + tipOut + itemOut) || '<p class="empty">No matches. Try fewer words, or open <a href="#/help">Stuck? Find what to do</a>.</p>';
   }
   function openSearch() { sbox.hidden = false; q.value = ""; doSearch(); setTimeout(function () { q.focus(); }, 30); }
   function closeSearch() { sbox.hidden = true; document.getElementById("openSearch").focus(); }
   document.getElementById("openSearch").addEventListener("click", openSearch);
   document.getElementById("closeSearch").addEventListener("click", closeSearch);
   q.addEventListener("input", doSearch);
-  res.addEventListener("click", function (e) { if (e.target.closest("a")) { sbox.hidden = true; } });
+  res.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a && !a.closest(".src")) { sbox.hidden = true; } });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { if (!modal.hidden) closeModal(); else if (!sbox.hidden) closeSearch(); }
     if (e.key === "/" && sbox.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }

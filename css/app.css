@@ -166,3 +166,19 @@ ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
 .undo{margin-left:10px;color:#c2186b;font-weight:800;min-height:32px;padding:0 4px}
 .toast{display:flex;align-items:center}
 .toast[hidden]{display:none!important}
+
+/* help & ask bar */
+.askbar{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:0 16px;margin:0 0 12px;border-radius:14px;background:var(--bg2);border:1.5px solid var(--pink);color:var(--mute);font-size:16px;text-align:left}
+.askbar svg{width:22px;height:22px;fill:none;stroke:var(--pink);stroke-width:2.2;stroke-linecap:round;flex:none}
+.bigsearch{width:100%;min-height:52px;margin:0 0 12px;border-color:var(--pink)}
+.helplist{display:flex;flex-direction:column;margin-bottom:14px}
+.help{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.help summary{list-style:none;cursor:pointer;min-height:52px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700}
+.help summary::-webkit-details-marker{display:none}
+.help summary span:first-child{flex:1 1 60%}
+.help summary::after{content:"+";color:var(--pink);font-size:22px;font-weight:700;margin-left:auto}
+.help[open] summary::after{content:"–"}
+.help[open] summary{border-bottom:1px solid var(--line)}
+.help ol{margin:10px 0 4px;padding:0 14px 0 34px}.help li{margin:8px 0;font-size:15.5px;line-height:1.45}
+.help .src{padding:0 14px 12px}
+.results .sub{margin:14px 2px 8px}

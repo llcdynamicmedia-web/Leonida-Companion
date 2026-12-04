@@ -15,7 +15,7 @@
   - src:    keys from SOURCES at the bottom of this file
 */
 window.LC_DATA = {
-  updated: "2026-12-03",
+  updated: "2026-12-04",
 
   chapters: [
     { n: 1, title: "Just Like Paradise", area: "Leonida Keys",
@@ -274,6 +274,89 @@ window.LC_DATA = {
     { id:"a-minigolf", ch:0, cat:"side", name:"Mini golf (2 of 3 courses)", where:"King Gator, Frontier and Dino Golf.", how:"", status:"verified", src:["powerpyx100","ppyx_golf"] }
   ],
 
+  /* "Stuck?" help. Plain answers people search for. steps = what to do, in order. */
+  help: [
+    { id:"h-next-mission", q:"I can't find my next mission", k:"no missions map marker where go next explore leonida story index objective", steps:[
+      "Open the map (touch pad), press D-pad right for the Index, then open the pink Story book. It lists every mission you can start.",
+      "Pick one and press X to set a waypoint.",
+      "The map may use a different name: “Fix Your Car” is Just a Scratch, “Go See Cal” is Unwanted Attention, “Lucia's Release” is Coming Home, “Talk to Lucia” is Recalibration.",
+      "“Explore Leonida” means nothing is ready yet. Check your phone for calls and texts, switch character, or let some in-game time pass.",
+      "Some missions only start for the right character, in the right place, or once you have enough money."
+    ], status:"verified", src:["dtgre_ch1"] },
+    { id:"h-stalled", q:"A mission won't start or the story is stuck", k:"stuck bug softlock broken won't progress glitch frozen not starting", steps:[
+      "Update the game first. The November 30 update (PS5 01.003.000) fixed story blockers in every chapter.",
+      "Fully close and relaunch the game.",
+      "Save to a NEW slot before trying anything else, so you can't make it worse.",
+      "Still stuck? Report it at support.rockstargames.com. Don't delete saves or reset the console unless your saves are backed up."
+    ], status:"verified", src:["keengamer_tu","dtgre_ch1","droidguy_stuck"] },
+    { id:"h-checking-out", q:"Checking Out won't start (Chapter 2)", k:"chapter 2 can't leave port gellhorn 15000 15k vice city move", steps:[
+      "Finish every Chapter 2 main mission.",
+      "Have at least $15,000. Robberies and gang operations around Port Gellhorn are the quickest way.",
+      "Before starting it, save to a new slot and do the Chapter 2 missables."
+    ], ch:2, status:"verified", src:["gtabase_checkout","a90"] },
+    { id:"h-jason-grey", q:"Jason is greyed out after Missing Persons", k:"can't switch jason lucia stuck grey gray missing persons soft lock", steps:[
+      "This is a known bug when the Missing Persons case is done in Chapter 3.",
+      "If you have a manual save from before you started it, load that.",
+      "Install the latest update and relaunch.",
+      "There's no confirmed fix yet for saves already stuck. Report it to Rockstar Support.",
+      "To avoid it, finish Missing Persons during Chapter 2."
+    ], ch:3, status:"verified", src:["dtgre_mp","outputlag_miss"] },
+    { id:"h-raul", q:"Stuck on Raul's Plan (Chapter 4)", k:"raul plan no call softlock valentina lawyer chapter 4", steps:[
+      "Finish Yasmani's quest, including paying him for robbery tips.",
+      "Clear all of Lucia's phone notifications, and make sure Jason and Lucia aren't hanging out.",
+      "As Lucia, save manually in the Vice City hotel room.",
+      "Fully restart the console, load that save, and leave the room as Lucia alone.",
+      "If it works, Valentina calls. Do her mission and pay the lawyer's fee; Raul should call after."
+    ], ch:4, status:"reported", src:["beebom_raul"] },
+    { id:"h-twice", q:"A mission shows up twice (Catering Truck)", k:"duplicate double twice catering truck", steps:["Restart the game. Rockstar's patch notes list this as the workaround."], ch:4, status:"verified", src:["tweaktown_tu"] },
+    { id:"h-save", q:"How do I save?", k:"save game slot autosave load lost progress", steps:[
+      "Pause (Options) › Game › Save Game, then pick a slot. There are 15 manual slots.",
+      "You can't save during a mission.",
+      "Loading an older save can overwrite your autosave, so save your current game first."
+    ], status:"verified", src:["mobal_save","gamerfuzion_save"] },
+    { id:"h-car-gone", q:"My car disappeared", k:"car gone vanished lost vehicle missing garage impound", steps:[
+      "A car you haven't registered can vanish, even from a garage. Register the ones you want to keep.",
+      "Each registered car needs a free garage space.",
+      "Check the impound. After Chapter 2, Port Gellhorn is a police search area for a while."
+    ], status:"verified", src:["outputlag_reg","outputlag_miss"] },
+    { id:"h-register", q:"I can't register a car", k:"register keep car tracker moses pay n spray randy wainK", steps:[
+      "Scan the car with the WAiNK phone app to see its tracker.",
+      "No tracker: Moses (from Chapter 2). Standard tracker: Pay 'n' Spray (from Chapter 3). Advanced tracker: Randy (after his Chapter 3 Zorrusso job).",
+      "You need a free garage space first."
+    ], status:"verified", src:["gtasix_reg","outputlag_reg"] },
+    { id:"h-money-gone", q:"My money disappeared", k:"lost money cash died busted arrested bank buckme family savings", steps:[
+      "Pocket cash is lost when you die or get arrested. Deposit it at ATMs into BuckMe.",
+      "Chapter 1 cash and checking don't carry into Chapter 2; only Family Savings does.",
+      "Family Savings is safe but can't be withdrawn."
+    ], status:"verified", src:["player1_money","gamerblurb_buck"] },
+    { id:"h-old-guns", q:"Where did my guns go? (Chapter 2)", k:"weapons gone guns missing locker gellhorn outfitters", steps:[
+      "Go to Gellhorn Outfitters in Port Gellhorn and open the green weapon locker: your Chapter 1 guns are free there.",
+      "Chapter 1 attachments and mods are gone."
+    ], ch:2, status:"verified", src:["retrobroker_c2","a90"] },
+    { id:"h-unique-gun", q:"How do I get a unique weapon back?", k:"unique weapon lost re-equip locker", steps:["Once collected, unique weapons can be taken out again at any weapon locker."], status:"verified", src:["space4"] },
+    { id:"h-timed", q:"A side mission disappeared", k:"timed hourglass expired gone side mission vanished", steps:[
+      "Missions with an hourglass icon are timed. Once they expire, they're gone.",
+      "Start them as soon as they appear (for example Race Against Yago in Chapter 3)."
+    ], status:"verified", src:["outputlag_miss","keen_walk"] },
+    { id:"h-safe", q:"How do I open a safe?", k:"safe code combination crack open vault", steps:[
+      "Look around the building first: codes are often on notes, maps or screens.",
+      "Port Gellhorn codes are in the Activities tab under “Port Gellhorn safe codes”."
+    ], status:"verified", src:["theclick_codes","thegameswiki_ops"] },
+    { id:"h-switch", q:"How do I switch between Jason and Lucia?", k:"switch character jason lucia swap", steps:["Hold D-pad right and press R1 when the story allows it. Some story moments lock you to one character."], status:"reported", src:["thegameswiki_controls"] },
+    { id:"h-money-fast", q:"I need money fast", k:"money cash earn rich quick", steps:[
+      "Rob gang operations: they hold cash, safes and valuables.",
+      "Do the optional robberies your contacts mark on the map.",
+      "Avoid dying with cash on you: bank it first."
+    ], status:"verified", src:["thegameswiki_ops","keen_walk"] },
+    { id:"h-kyle", q:"Kyle's farm missions stopped", k:"kyle mckittrick farm pilot plane crash died", steps:["Reported: if Kyle dies or the plane crashes, follow-ups can stall. Load a save from before it."], ch:2, status:"reported", src:["a90"] },
+    { id:"h-app", q:"How do I use this app?", k:"app help chapter tick progress backup spoiler", steps:[
+      "Home › Playing chapter: set where you are.",
+      "Story: tick missions; “I'm up to here” ticks everything before one.",
+      "Red MISSABLE items must be done before the chapter ends.",
+      "Progress stays on this phone. More › Backup moves it."
+    ], status:"verified", src:[] }
+  ],
+
   /* Reference pages in More. Each block: [heading, [paragraphs or bullet strings]] */
   guides: {
     howto: { title:"How to use this app", src:[], blocks:[
@@ -363,6 +446,12 @@ window.LC_DATA = {
     alcast_sv:{t:"AlcastHQ — standout vehicles",u:"https://alcasthq.com/?p=87929"},
     egamers_buck:{t:"eGamers — BuckMe guide",u:"https://egamers.io/gta-6-buckme-guide-how-family-savings-checking-limits-and-perks-work/"},
     pcgamer_slimjim:{t:"PC Gamer — how to get a slim jim",u:"https://www.pcgamer.com/games/grand-theft-auto/gta-6-slim-jim/"},
+    dtgre_ch1:{t:"DTGRE — no missions showing, story fixes",u:"https://www.dtgre.com/2026/11/gta-6-no-missions-showing-chapter-1-story-progression-fix.html"},
+    dtgre_mp:{t:"DTGRE — stuck as Lucia after Missing Persons",u:"https://www.dtgre.com/2026/11/gta-6-missing-persons-stuck-lucia-jason-greyed-out-fix.html"},
+    keengamer_tu:{t:"KeenGamer — update fixes progress blockers",u:"https://www.keengamer.com/articles/news/gta-6-title-update-930-087-001-fixes-progress-blockers-and-missing-story-missions/"},
+    tweaktown_tu:{t:"TweakTown — update fixes mission-breaking bugs",u:"https://www.tweaktown.com/news/114992/new-gta-6-update-fixes-tons-of-mission-breaking-bugs-and-glitches/index.html"},
+    droidguy_stuck:{t:"The Droid Guy — mission stuck or won't progress",u:"https://thedroidguy.com/gta-6-mission-stuck-wont-progress-1293008"},
+    beebom_raul:{t:"Beebom — Raul's Plan softlock workaround",u:"https://beebom.com/gta-6-story-softlock-bug-how-to-fix/"},
     retrobroker_c2:{t:"RetroBroker — Chapter 2 survival guide",u:"https://retrobroker.com/en-US/us/blog/gta-6-chapter-2-survival-guide"},
     gtabase_controls:{t:"GTABase — controls guide",u:"https://www.gtabase.com/articles/gta-6/gta-6-controls-guide-ps5-xbox-button-layout"},
     gamerfuzion_controls:{t:"GamerFuzion — Default, Classic, Left-Handed",u:"https://www.gamerfuzion.com/gta-6-controls-ps5-xbox-default-classic-left-handed/"},
