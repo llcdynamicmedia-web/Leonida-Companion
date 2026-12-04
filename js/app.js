@@ -982,6 +982,9 @@
   }
   function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
   window.addEventListener("hashchange", render);
+  document.querySelector(".brand").addEventListener("click", function (e) {
+    if (location.hash === "#/home" || location.hash === "") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  });
 
   function openCard(cardEl, force) {
     var head = cardEl.querySelector(".head"), more = cardEl.querySelector(".more");
