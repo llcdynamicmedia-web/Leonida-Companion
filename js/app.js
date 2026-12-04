@@ -529,11 +529,14 @@
     var nextB = opts.next ? '<span class="b next">Next up</span>' : "";
     var metaIn = nextB + sideB + badges(x, !!(opts.num || opts.side));
     if (!note) note = '<span class="note"></span>';
+    var qn = String(x.name).replace(/\s*\((Ultimate Edition|bicycle|boat)\)/g, "").replace(/[“”"]/g, "");
+    var qx = x.kind === "mission" ? "GTA 6 " + qn + " mission walkthrough" : "GTA 6 " + qn + (x.cat === "garage" ? " garage" : x.kind === "weapons" ? " weapon location" : " location");
+    var look = '<div class="look"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(qx) + '">Photos</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(qx) + '">Video</a></div>';
     var upto = x.kind === "mission" && x.idx > 0 ? '<button class="btn ghost sm" data-act="upto">I\'m up to here: tick all earlier missions</button>' : "";
     return '<article class="card' + (opts.num ? " numbered" : "") + (opts.side ? " side" : "") + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
       '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
       '<div><button class="head" aria-expanded="false" data-act="open">' + itemPhoto(x) + '<span class="name">' + num + "<span>" + esc(x.name) + "</span></span>" + (metaIn ? note + '<span class="meta">' + metaIn + CHEV + "</span>" : note.replace(/<\/span>$/, CHEV + "</span>")) + '<span class="reveal">Spoiler hidden, tap to show</span></button>' +
-      '<div class="more" hidden><dl>' + details + "</dl>" + upto + itemPhotoLink(x) + sources(x.src) + "</div></div>" +
+      '<div class="more" hidden><dl>' + details + "</dl>" + look + upto + itemPhotoLink(x) + sources(x.src) + "</div></div>" +
       '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
   }
   function chips(name, opts, val, cls) {
