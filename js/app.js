@@ -1,0 +1,358 @@
+/* Leonida Companion — application logic. Gameplay data lives in js/data.js. */
+(function () {
+  "use strict";
+  var D = window.LC_DATA;
+  if (!D) { document.getElementById("view").textContent = "Data file failed to load. Reload the page."; return; }
+
+  var KEY = "leonida-companion:v1";
+  var view = document.getElementById("view");
+
+  /* ---------- storage (per device, per browser) ---------- */
+  var mem = null;
+  function blank() { return { done: {}, fav: {}, set: { spoiler: true, chapter: "auto" }, ui: {} }; }
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && typeof s === "object") {
+        var b = blank();
+        b.done = s.done || {}; b.fav = s.fav || {}; b.ui = s.ui || {};
+        b.set.spoiler = s.set && typeof s.set.spoiler === "boolean" ? s.set.spoiler : true;
+        b.set.chapter = s.set && s.set.chapter ? String(s.set.chapter) : "auto";
+        return b;
+      }
+    } catch (e) {}
+    return mem || blank();
+  }
+  var S = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { mem = S; } }
+
+  /* ---------- data model ---------- */
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var MISSIONS = D.missions.map(function (m, i) {
+    return { id: m[0], ch: m[1], name: m[2], how: m[3], kind: "mission", cat: "main", status: "verified", src: ["keen_walk"], idx: i };
+  });
+  var VEH = D.vehicles.map(function (v) { v.kind = "garage"; return v; });
+  var WEP = D.weapons.map(function (w) { w.kind = "weapons"; w.cat = "weapon"; return w; });
+  var ACT = D.activities.map(function (a) { a.kind = "activities"; return a; });
+  var ALL = MISSIONS.concat(VEH, WEP, ACT);
+  var BY = {}; ALL.forEach(function (x) { BY[x.id] = x; });
+  var CHS = D.chapters;
+
+  function pct(list) { if (!list.length) return 0; var d = list.filter(function (x) { return S.done[x.id]; }).length; return Math.round(d / list.length * 100); }
+  function count(list) { return list.filter(function (x) { return S.done[x.id]; }).length + "/" + list.length; }
+  function autoChapter() {
+    for (var i = 0; i < CHS.length; i++) {
+      var n = CHS[i].n;
+      if (MISSIONS.some(function (m) { return m.ch === n && !S.done[m.id]; })) return n;
+    }
+    return 5;
+  }
+  function curCh() { return S.set.chapter === "auto" ? autoChapter() : Number(S.set.chapter); }
+  function isSpoiler(x) { return S.set.spoiler && x.ch > curCh() && !revealed[x.id] && !revealed["ch" + x.ch]; }
+  var revealed = {};
+
+  /* ---------- small helpers ---------- */
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/></svg>';
+  function chLabel(n) { return n ? "Ch " + n : "Any time"; }
+  function badges(x) {
+    var b = '<span class="b ch">' + chLabel(x.ch) + "</span>";
+    if (x.miss === "hard") b += '<span class="b miss">MISSABLE</span>';
+    if (x.miss === "soft") b += '<span class="b soft">MAY CLOSE</span>';
+    if (x.status === "reported") b += '<span class="b unv">UNVERIFIED</span>';
+    if (x.cat === "garage") b += '<span class="b opt">GARAGE</span>';
+    return b;
+  }
+  function sources(keys) {
+    if (!keys || !keys.length) return "";
+    return '<div class="src">Sources: ' + keys.map(function (k) {
+      var s = D.SOURCES[k]; return s ? '<a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + "</a>" : "";
+    }).filter(Boolean).join(" · ") + "</div>";
+  }
+  function card(x, opts) {
+    opts = opts || {};
+    var done = !!S.done[x.id], fav = !!S.fav[x.id], sp = isSpoiler(x);
+    var details = "";
+    if (x.where) details += "<dt>WHERE</dt><dd>" + esc(x.where) + "</dd>";
+    if (x.how) details += "<dt>" + (x.kind === "mission" ? "NOTES" : "HOW") + "</dt><dd>" + esc(x.how) + "</dd>";
+    if (x.keep) details += "<dt>KEEP IT</dt><dd>" + esc(x.keep) + "</dd>";
+    if (x.status === "reported") details += '<dt>STATUS</dt><dd>Unverified: from a single guide, or guides disagree. Check it in your game.</dd>';
+    var num = opts.num ? '<span class="num">' + opts.num + "</span>" : "";
+    return '<article class="card' + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
+      '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
+      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + esc(x.name) + '</span><span class="meta">' + badges(x) + '</span><span class="reveal">Spoiler hidden · tap to reveal</span></button>' +
+      '<div class="more" hidden><dl>' + details + "</dl>" + sources(x.src) + "</div></div>" +
+      '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
+  }
+  function chips(name, opts, val, cls) {
+    return '<div class="chips" role="group" aria-label="' + esc(name) + '">' + opts.map(function (o) {
+      return '<button class="chip ' + (cls || "") + '" aria-pressed="' + (String(o[0]) === String(val)) + '" data-f="' + esc(name) + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + "</button>";
+    }).join("") + "</div>";
+  }
+  function ui(page) { S.ui[page] = S.ui[page] || { ch: "all", st: "all", cat: "all", miss: "0" }; return S.ui[page]; }
+  var CH_OPTS = [["all", "All"], [1, "Ch 1"], [2, "Ch 2"], [3, "Ch 3"], [4, "Ch 4"], [5, "Ch 5"], [0, "Any time"]];
+  var ST_OPTS = [["all", "All"], ["todo", "Not yet"], ["done", "Collected"], ["fav", "Favorites"]];
+  function applyFilters(list, f) {
+    return list.filter(function (x) {
+      if (f.ch !== "all" && String(x.ch) !== String(f.ch)) return false;
+      if (f.cat !== "all" && x.cat !== f.cat) return false;
+      if (f.miss === "1" && !x.miss) return false;
+      if (f.st === "todo" && S.done[x.id]) return false;
+      if (f.st === "done" && !S.done[x.id]) return false;
+      if (f.st === "fav" && !S.fav[x.id]) return false;
+      return true;
+    });
+  }
+  function listPage(page, title, lede, list, cats) {
+    var f = ui(page);
+    var shown = applyFilters(list, f);
+    var h = "<h1>" + title + "</h1><p class=\"lede\">" + lede + " · " + count(list) + " collected</p>";
+    var missChip = '<button class="chip warn" aria-pressed="' + (f.miss === "1") + '" data-f="miss" data-v="' + (f.miss === "1" ? "0" : "1") + '">Missable only</button>';
+    h += '<div class="filters">' + chips("ch", CH_OPTS, f.ch) + chips("st", ST_OPTS, f.st).replace(/<\/div>$/, missChip + "</div>");
+    if (cats) h += chips("cat", [["all", "All types"]].concat(cats), f.cat);
+    h += "</div>";
+    h += '<div class="list">' + (shown.length ? shown.map(function (x) { return card(x); }).join("") : '<p class="empty">Nothing matches these filters.</p>') + "</div>";
+    return h;
+  }
+
+  /* ---------- pages ---------- */
+  function home() {
+    var c = curCh(), ch = CHS[c - 1];
+    var chItems = ALL.filter(function (x) { return x.ch === c; });
+    var missables = ALL.filter(function (x) { return x.ch === c && x.miss && !S.done[x.id]; });
+    var nextMain = MISSIONS.filter(function (m) { return m.ch === c && !S.done[m.id]; })[0];
+    var next = missables[0] || nextMain;
+    var h = '<section class="panel hero"><div class="small">Overall completion</div><div class="big">' + pct(ALL) + '%</div><div class="bar"><i style="width:' + pct(ALL) + '%"></i></div><div class="small">' + count(ALL) + " items tracked on this device</div></section>";
+    h += '<section class="panel"><div class="small">Continue · Chapter ' + c + " · " + esc(ch.area) + '</div><h2 style="margin:4px 0 6px">' + esc(ch.title) + '</h2><div class="bar"><i style="width:' + pct(chItems) + '%"></i></div><div class="row" style="justify-content:space-between"><span class="small">' + count(chItems) + ' done in this chapter</span><a class="btn" href="#/story/' + c + '">Open chapter</a></div></section>';
+    if (next) {
+      h += '<section class="panel next"><div class="small">Next recommended</div><h3 style="margin:4px 0">' + esc(next.name) + "</h3><p class=\"small\" style=\"margin:0 0 10px\">" + esc(next.miss ? "Missable: do this before " + ch.ponr + "." : "Next main mission in this chapter.") + '</p><a class="btn ghost" href="#/' + (next.kind === "mission" ? "story/" + c : next.kind) + "?focus=" + esc(next.id) + '">Show me</a></section>';
+    }
+    h += '<h2>Collection</h2><div class="stats">' +
+      stat("Story missions", MISSIONS, "#/story") + stat("Vehicles & garages", VEH, "#/garage") + stat("Unique weapons", WEP, "#/weapons") + stat("Activities", ACT, "#/activities") + "</div>";
+    if (missables.length) {
+      h += '<section class="panel alert" style="margin-top:14px"><h3>Before ' + esc(ch.ponr) + "</h3><p class=\"small\" style=\"margin-top:0\">" + esc(ch.ponrNote) + '</p><ul style="padding-left:18px;margin:8px 0 0">' +
+        missables.slice(0, 8).map(function (x) { return '<li><a href="#/' + x.kind + "?focus=" + esc(x.id) + '">' + esc(x.name) + "</a>" + (x.status === "reported" ? ' <span class="b unv">UNVERIFIED</span>' : "") + "</li>"; }).join("") + "</ul></section>";
+    }
+    h += '<p class="small" style="margin-top:18px">Chapter shown: ' + (S.set.chapter === "auto" ? "automatic (first chapter with unticked main missions)" : "set by you") + '. Change it in <a href="#/more/settings">Settings</a>.</p>';
+    return h;
+  }
+  function stat(label, list, href) { return '<a class="stat" href="' + href + '"><b>' + pct(list) + "%</b><span>" + label + " · " + count(list) + "</span></a>"; }
+
+  function story(openCh) {
+    var c = curCh();
+    var h = '<h1>Story</h1><p class="lede">91 main missions in order, with optional jobs and points of no return. ' + count(MISSIONS) + " done.</p>";
+    CHS.forEach(function (ch) {
+      var ms = MISSIONS.filter(function (m) { return m.ch === ch.n; });
+      var extra = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && x.miss; });
+      var hidden = isSpoiler({ ch: ch.n, id: "_" });
+      var open = openCh ? Number(openCh) === ch.n : ch.n === c;
+      h += '<details class="chapter" id="ch' + ch.n + '"' + (open ? " open" : "") + '><summary><span class="cn">CHAPTER ' + ch.n + " · " + esc(ch.area.toUpperCase()) + '</span><span class="ct">' + (hidden ? "Hidden until you get here" : esc(ch.title)) + '</span><span class="pc">' + pct(ms) + '%</span></summary><div class="chbody">';
+      if (hidden) h += '<p class="small">Spoiler-free mode hides later chapters. <button class="textbtn" data-act="revealch" data-ch="' + ch.n + '">Reveal Chapter ' + ch.n + "</button></p>";
+      h += '<div class="ponr"><b>Point of no return: ' + (hidden ? "hidden" : esc(ch.ponr)) + "</b><br>" + (hidden ? "Reveal the chapter to read it." : esc(ch.ponrNote)) + sources(ch.src) + "</div>";
+      if (extra.length) h += '<div class="sub">DO BEFORE YOU MOVE ON (' + count(extra) + ")</div><div class=\"list\">" + extra.map(function (x) { return card(x); }).join("") + "</div>";
+      h += '<div class="sub">MAIN MISSIONS (' + count(ms) + ')</div><div class="list">' + ms.map(function (m, i) { return card(m, { num: (i + 1) + "." }); }).join("") + "</div></div></details>";
+    });
+    return h;
+  }
+
+  var GUIDE_LINKS = [["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
+  function more(sub) {
+    if (!sub) {
+      return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/more/' + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked UNVERIFIED comes from a single guide or from guides that disagree.</p>";
+    }
+    var back = '<a class="back" href="#/more">‹ More</a>';
+    var g = D.guides[sub];
+    if (g) {
+      var h = back + "<h1>" + esc(g.title) + "</h1>";
+      if (g.rows) h += (g.note ? '<p class="lede">' + esc(g.note) + "</p>" : "") + '<div class="panel"><table>' + g.rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table></div>";
+      if (g.blocks) h += g.blocks.map(function (b) { return '<section class="panel"><h3 style="margin-top:0">' + esc(b[0]) + "</h3>" + b[1].map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</section>"; }).join("");
+      return h + sources(g.src);
+    }
+    if (sub === "settings") {
+      var opts = '<option value="auto"' + (S.set.chapter === "auto" ? " selected" : "") + ">Automatic</option>" + CHS.map(function (c) { return '<option value="' + c.n + '"' + (S.set.chapter === String(c.n) ? " selected" : "") + ">Chapter " + c.n + "</option>"; }).join("");
+      return back + '<h1>Settings</h1><div class="panel"><div class="setting"><div><b>Spoiler-free mode</b><div class="small">Blurs missions and items from chapters you haven\'t reached.</div></div><button class="switch" role="switch" aria-checked="' + S.set.spoiler + '" aria-label="Spoiler-free mode" data-act="spoiler"></button></div>' +
+        '<div class="setting"><div><b>Current chapter</b><div class="small">Automatic uses your story ticks.</div></div><select id="chSel" aria-label="Current chapter">' + opts + "</select></div></div>" +
+        '<div class="panel"><h3 style="margin-top:0">Reset</h3><p class="small">Clears every tick and favorite on this device. Export a backup first if you might want it back.</p><button class="btn danger" data-act="reset">Reset all progress</button></div>';
+    }
+    if (sub === "backup") {
+      return back + '<h1>Backup & restore</h1><p class="lede">Progress lives only in this browser on this device. Nothing is uploaded and no account is needed. Use a backup to move to a new phone.</p>' +
+        '<section class="panel"><h3 style="margin-top:0">Export</h3><div class="row"><button class="btn" data-act="export">Download backup file</button><button class="btn ghost" data-act="copy">Copy backup code</button></div></section>' +
+        '<section class="panel"><h3 style="margin-top:0">Import</h3><p class="small">Pick a backup file, or paste a backup code below. This replaces the progress on this device.</p><div class="row"><label class="btn ghost" for="impFile">Choose file</label><input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></div><textarea id="impText" aria-label="Paste backup code" placeholder="Paste backup code here"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="import">Import pasted code</button></div></section>';
+    }
+    if (sub === "install") {
+      return back + '<h1>Install on your phone</h1><section class="panel"><h3 style="margin-top:0">iPhone (Safari)</h3><ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open it from the new Leonida icon.</li></ol></section>' +
+        '<section class="panel"><h3 style="margin-top:0">Android (Chrome)</h3><ol class="steps"><li>Open this page in <b>Chrome</b>.</li><li>Tap <b>Install app</b> below, or the ⋮ menu › <b>Add to Home screen</b> / <b>Install app</b>.</li></ol><button class="btn" data-act="install" id="installBtn"' + (deferred ? "" : " hidden") + '>Install app</button></section>' +
+        '<p class="small">After the first visit it works offline. Your ticks stay on that phone; the home-screen app and the browser tab on iPhone keep separate progress, so pick one and stick with it (or move progress with a backup).</p>';
+    }
+    if (sub === "sources") {
+      var keys = Object.keys(D.SOURCES);
+      return back + '<h1>Sources & credits</h1><p class="lede">Every entry links its sources. Built from launch-period guides; patches can move spawns. UNVERIFIED means single source or conflicting sources.</p><div class="panel"><ul style="padding-left:18px;margin:0">' +
+        keys.map(function (k) { var s = D.SOURCES[k]; return '<li style="margin:6px 0"><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + "</a></li>"; }).join("") + '</ul></div><p class="small">Grand Theft Auto VI is a trademark of Take-Two Interactive. This is an unofficial fan guide with no game images.</p>';
+    }
+    return back + '<p class="empty">Page not found.</p>';
+  }
+
+  /* ---------- router ---------- */
+  var TABS = ["home", "story", "garage", "weapons", "activities", "more"];
+  function parse() {
+    var raw = (location.hash || "#/home").slice(1);
+    var q = raw.split("?"), parts = q[0].replace(/^\//, "").split("/");
+    var focus = (q[1] || "").replace(/^focus=/, "");
+    return { tab: TABS.indexOf(parts[0]) >= 0 ? parts[0] : "home", sub: parts[1] || "", focus: decodeURIComponent(focus) };
+  }
+  var lastTab = "";
+  function render() {
+    var r = parse(), h = "";
+    if (r.focus && BY[r.focus]) {
+      var it = BY[r.focus], pg = ui(r.tab === "story" ? "story" : r.tab);
+      revealed[it.id] = true;
+      if (r.tab !== "story") { pg.ch = "all"; pg.st = "all"; pg.cat = "all"; pg.miss = "0"; }
+    }
+    if (r.tab === "home") h = home();
+    else if (r.tab === "story") h = story(r.sub || (r.focus && BY[r.focus] ? BY[r.focus].ch : ""));
+    else if (r.tab === "garage") h = listPage("garage", "Garage", "Unique cars, garages and how to keep them", VEH, [["vehicle", "Vehicles"], ["garage", "Garages"]]);
+    else if (r.tab === "weapons") h = listPage("weapons", "Weapons", "Unique and named weapons", WEP);
+    else if (r.tab === "activities") h = listPage("activities", "Activities", "Robberies, side missions, encounters and collectibles", ACT, [["robbery", "Robberies"], ["side", "Side missions"], ["encounter", "Encounters"], ["collectible", "Collectibles"], ["secret", "Secrets"]]);
+    else h = more(r.sub);
+    view.innerHTML = h;
+    document.querySelectorAll(".tabbar a").forEach(function (a) { if (a.dataset.tab === r.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.getElementById("topSub").textContent = "Chapter " + curCh() + " · " + CHS[curCh() - 1].area;
+    if (r.focus) {
+      var el = document.getElementById("i-" + r.focus);
+      if (el) { openCard(el, true); el.classList.add("flash"); setTimeout(function () { el.scrollIntoView({ block: "center" }); }, 30); }
+    } else if (r.tab !== lastTab) { window.scrollTo(0, 0); }
+    lastTab = r.tab;
+  }
+  function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
+  window.addEventListener("hashchange", render);
+
+  function openCard(cardEl, force) {
+    var head = cardEl.querySelector(".head"), more = cardEl.querySelector(".more");
+    var id = cardEl.dataset.id;
+    if (cardEl.classList.contains("spoil")) { revealed[id] = true; cardEl.classList.remove("spoil"); if (!force) return; }
+    var open = force ? true : head.getAttribute("aria-expanded") !== "true";
+    head.setAttribute("aria-expanded", String(open)); more.hidden = !open;
+  }
+
+  /* ---------- events ---------- */
+  view.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act],[data-f]");
+    if (!t) return;
+    if (t.dataset.f) {
+      var page = parse().tab, f = ui(page);
+      f[t.dataset.f] = t.dataset.v; save(); rerender(); return;
+    }
+    var act = t.dataset.act, cardEl = t.closest(".card"), id = cardEl && cardEl.dataset.id;
+    if (act === "tick") {
+      if (S.done[id]) delete S.done[id]; else S.done[id] = 1;
+      save(); rerender();
+      var nowDone = !!S.done[id];
+      toast(nowDone ? "Marked done" : "Unmarked");
+    } else if (act === "fav") {
+      if (S.fav[id]) delete S.fav[id]; else S.fav[id] = 1;
+      save(); t.setAttribute("aria-pressed", String(!!S.fav[id]));
+    } else if (act === "open") { openCard(cardEl); }
+    else if (act === "revealch") { revealed["ch" + t.dataset.ch] = true; rerender(); }
+    else if (act === "spoiler") { S.set.spoiler = !S.set.spoiler; save(); rerender(); }
+    else if (act === "reset") {
+      confirmBox("Reset all progress?", "This clears every tick and favorite on this device. It can't be undone unless you have a backup.", "Reset", function () { S = blank(); save(); revealed = {}; render(); toast("Progress reset"); });
+    } else if (act === "export") { exportFile(); }
+    else if (act === "copy") { copyCode(); }
+    else if (act === "import") { importText(document.getElementById("impText").value); }
+    else if (act === "install" && deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; render(); }); }
+  });
+  view.addEventListener("change", function (e) {
+    if (e.target.id === "chSel") { S.set.chapter = e.target.value; save(); rerender(); toast("Current chapter updated"); }
+    if (e.target.id === "impFile" && e.target.files[0]) {
+      var r = new FileReader(); r.onload = function () { importText(String(r.result)); }; r.readAsText(e.target.files[0]);
+    }
+  });
+
+  /* ---------- backup ---------- */
+  function backupJSON() { return JSON.stringify({ app: "leonida-companion", v: 1, exported: new Date().toISOString(), done: S.done, fav: S.fav, set: S.set }); }
+  function exportFile() {
+    try {
+      var blob = new Blob([backupJSON()], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "leonida-companion-backup.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      toast("Backup file saved");
+    } catch (e) { copyCode(); }
+  }
+  function copyCode() {
+    var txt = backupJSON();
+    var done = function () { toast("Backup code copied"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+    function fallback() { var ta = document.getElementById("impText"); if (ta) { ta.value = txt; ta.select(); } toast("Code placed in the box: copy it from there"); }
+  }
+  function importText(txt) {
+    var d;
+    try { d = JSON.parse(String(txt).trim()); } catch (e) { toast("That isn't a valid backup"); return; }
+    if (!d || d.app !== "leonida-companion" || typeof d.done !== "object") { toast("That isn't a Leonida Companion backup"); return; }
+    confirmBox("Replace progress?", "Importing replaces the ticks and favorites on this device.", "Import", function () {
+      var clean = function (o) { var r = {}; Object.keys(o || {}).forEach(function (k) { if (BY[k]) r[k] = 1; }); return r; };
+      S.done = clean(d.done); S.fav = clean(d.fav);
+      if (d.set) { S.set.spoiler = d.set.spoiler !== false; S.set.chapter = d.set.chapter ? String(d.set.chapter) : "auto"; }
+      save(); render(); toast("Progress imported");
+    });
+  }
+
+  /* ---------- modal + toast ---------- */
+  var modal = document.getElementById("modal"), okFn = null, lastFocus = null;
+  function confirmBox(title, text, ok, fn) {
+    document.getElementById("mTitle").textContent = title; document.getElementById("mText").textContent = text;
+    document.getElementById("mYes").textContent = ok; okFn = fn; lastFocus = document.activeElement;
+    modal.hidden = false; document.getElementById("mNo").focus();
+  }
+  function closeModal() { modal.hidden = true; okFn = null; if (lastFocus) lastFocus.focus(); }
+  document.getElementById("mNo").addEventListener("click", closeModal);
+  document.getElementById("mYes").addEventListener("click", function () { var f = okFn; closeModal(); if (f) f(); });
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+  var tt;
+  function toast(msg) { var el = document.getElementById("toast"); el.textContent = msg; el.hidden = false; clearTimeout(tt); tt = setTimeout(function () { el.hidden = true; }, 1800); }
+
+  /* ---------- search ---------- */
+  var sbox = document.getElementById("search"), q = document.getElementById("q"), res = document.getElementById("results");
+  var GUIDE_INDEX = [];
+  Object.keys(D.guides).forEach(function (k) {
+    var g = D.guides[k], txt = g.title + " " + (g.blocks || []).map(function (b) { return b[0] + " " + b[1].join(" "); }).join(" ") + " " + (g.rows || []).map(function (r) { return r.join(" "); }).join(" ");
+    GUIDE_INDEX.push({ k: k, title: g.title, txt: txt.toLowerCase() });
+  });
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’'“”"]/g, ""); }
+  function doSearch() {
+    var term = norm(q.value.trim());
+    if (term.length < 2) { res.innerHTML = '<p class="empty">Type at least 2 letters. Try “Dominator”, “safe”, “Moses” or “missable”.</p>'; return; }
+    var words = term.split(/\s+/);
+    var hits = ALL.filter(function (x) {
+      var hay = norm([x.name, x.where, x.how, x.keep, x.miss ? "missable" : "", x.status === "reported" ? "unverified" : "", "chapter " + x.ch].join(" "));
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).slice(0, 60);
+    var gh = GUIDE_INDEX.filter(function (g) { return words.every(function (w) { return norm(g.txt).indexOf(w) >= 0; }); });
+    var label = { mission: "Story", garage: "Garage", weapons: "Weapons", activities: "Activities" };
+    var out = hits.map(function (x) {
+      var sp = isSpoiler(x);
+      var href = x.kind === "mission" ? "#/story/" + x.ch + "?focus=" + x.id : "#/" + x.kind + "?focus=" + x.id;
+      return '<a class="res" href="' + href + '"><b>' + (sp ? "Hidden (Chapter " + x.ch + " spoiler)" : esc(x.name)) + "</b><span>" + label[x.kind] + " · " + chLabel(x.ch) + (x.miss === "hard" ? " · Missable" : "") + "</span></a>";
+    }).join("") + gh.map(function (g) { return '<a class="res" href="#/more/' + g.k + '"><b>' + esc(g.title) + "</b><span>Guide</span></a>"; }).join("");
+    res.innerHTML = out || '<p class="empty">No matches.</p>';
+  }
+  function openSearch() { sbox.hidden = false; q.value = ""; doSearch(); setTimeout(function () { q.focus(); }, 30); }
+  function closeSearch() { sbox.hidden = true; document.getElementById("openSearch").focus(); }
+  document.getElementById("openSearch").addEventListener("click", openSearch);
+  document.getElementById("closeSearch").addEventListener("click", closeSearch);
+  q.addEventListener("input", doSearch);
+  res.addEventListener("click", function (e) { if (e.target.closest("a")) { sbox.hidden = true; } });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { if (!modal.hidden) closeModal(); else if (!sbox.hidden) closeSearch(); }
+    if (e.key === "/" && sbox.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }
+  });
+
+  /* ---------- PWA ---------- */
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; var b = document.getElementById("installBtn"); if (b) b.hidden = false; });
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+
+  render();
+})();
