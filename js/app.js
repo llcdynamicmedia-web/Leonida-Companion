@@ -422,19 +422,140 @@
     "credit": "NiaMeowDB"
   }
 };
+  /* ---------- pictures ----------
+     Three sources, all shown only when verified:
+       1. Picture packs built by tools/leonida_images.py (private, imported per device)
+       2. Your own PS5 screenshots (imported per device)
+       3. js/media.js: images cleared for redistribution, deployed with the site
+     Device pictures live in IndexedDB as Blobs, so they work offline and are never uploaded.
+     Web thumbnails that haven't passed review (images/audit-*.json) are not displayed. */
+  var SHOW_STATUS = { VERIFIED_EXACT: 1, VERIFIED_CONTEXT: 1, OFFICIAL_ARTWORK: 1 };
+  var MEDIA = {}, MEDIA_COUNT = 0, mediaReady = false, idbFail = false;
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error("IndexedDB unavailable")); return; }
+      var r = indexedDB.open("leonida-media", 1);
+      r.onupgradeneeded = function () { var s = r.result.createObjectStore("img", { keyPath: "id" }); s.createIndex("entry", "entry"); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbDo(mode, fn) {
+    return idbOpen().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction("img", mode), req = fn(t.objectStore("img"));
+        t.oncomplete = function () { res(req && "result" in req ? req.result : undefined); d.close(); };
+        t.onerror = t.onabort = function () { rej(t.error || new Error("Storage error")); d.close(); };
+      });
+    });
+  }
+  function addRec(r) {
+    if (!SHOW_STATUS[r.status] || !BY[r.entry]) return;
+    if (r.blob && !r.url) r.url = URL.createObjectURL(r.blob);
+    (MEDIA[r.entry] = MEDIA[r.entry] || []).push(r); MEDIA_COUNT += r.origin === "site" ? 0 : 1;
+  }
+  function loadMedia() {
+    Object.keys(MEDIA).forEach(function (k) { MEDIA[k].forEach(function (r) { if (r.blob && r.url) URL.revokeObjectURL(r.url); }); });
+    MEDIA = {}; MEDIA_COUNT = 0;
+    (window.LC_MEDIA || []).forEach(function (m, i) { addRec({ id: "site-" + i, entry: m.entry, status: m.status, label: m.label, credit: m.credit, page: m.page, url: m.src, origin: "site" }); });
+    return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) { (all || []).forEach(addRec); mediaReady = true; })
+      .catch(function () { idbFail = true; mediaReady = true; });
+  }
+  function rank(r) { return (r.status === "VERIFIED_EXACT" ? 0 : 3) + (r.origin === "own" ? 1 : 0); }
+  function mainPic(id) {
+    var list = (MEDIA[id] || []).filter(function (r) { return r.status === "VERIFIED_EXACT"; });
+    list.sort(function (a, b) { return rank(a) - rank(b); });
+    return list[0];
+  }
   function itemPhoto(x) {
-    var p = ITEM_PHOTOS[x.id];
-    if (!p || !p.image) return "";
-    return '<span class="item-photo"><img src="' + esc(p.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>';
+    var p = mainPic(x.id);
+    if (!p) return "";
+    return '<span class="item-photo"><img src="' + esc(p.url) + '" alt="' + esc(x.name) + '" loading="lazy" decoding="async"></span>';
+  }
+  function gallery(x) {
+    var list = (MEDIA[x.id] || []).slice().sort(function (a, b) { return rank(a) - rank(b); });
+    var h = '<div class="pics">';
+    if (list.length) {
+      h += '<div class="pic-row">' + list.map(function (r) {
+        var tag = r.origin === "own" ? "Your screenshot" : r.status === "VERIFIED_EXACT" ? "Exact match" : r.status === "OFFICIAL_ARTWORK" ? "Official artwork" : "Context";
+        return '<figure class="pic"><img src="' + esc(r.url) + '" alt="' + esc((r.label || x.name)) + '" loading="lazy" decoding="async"><figcaption><b>' + tag + "</b>" +
+          (r.label && r.origin !== "own" ? "<span>" + esc(r.label) + "</span>" : "") +
+          (r.credit ? "<span>" + (r.page && /^https:\/\//.test(r.page) ? '<a href="' + esc(r.page) + '" target="_blank" rel="noopener">' + esc(r.credit) + "</a>" : esc(r.credit)) + "</span>" : "") +
+          (r.origin !== "site" ? '<button class="textbtn sm" data-act="rmpic" data-pid="' + esc(r.id) + '">Remove</button>' : "") + "</figcaption></figure>";
+      }).join("") + "</div>";
+    }
+    h += '<label class="btn ghost addpic">Add your screenshot<input type="file" accept="image/*" multiple hidden data-addpic="' + esc(x.id) + '"></label></div>';
+    return h;
   }
   function itemPhotoLink(x) {
     var p = ITEM_PHOTOS[x.id];
     if (!p || !p.page) return "";
-    return '<div class="photo-credit"><a href="' + esc(p.page) + '" target="_blank" rel="noopener noreferrer">' + (p.image ? "See photos / source" : "View reference guide") + '</a><small>' + esc(p.credit) + '</small></div>';
+    return '<div class="photo-credit"><a href="' + esc(p.page) + '" target="_blank" rel="noopener noreferrer">Reference page</a><small>' + esc(p.credit) + "</small></div>";
   }
-  // A blocked or unavailable external thumbnail leaves the card and source link usable.
+  function fileToBlob(file, edge) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, edge / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        c.toBlob(function (b) { b ? res(b) : rej(new Error("Could not read that image")); }, "image/jpeg", 0.85);
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("That file isn't an image this phone can open")); };
+      im.src = u;
+    });
+  }
+  function dataUrlToBlob(d) {
+    var m = /^data:([^;,]+);base64,(.*)$/.exec(d || ""); if (!m || !/^image\//.test(m[1])) return null;
+    var bin = atob(m[2]), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: m[1] });
+  }
+  function blobToDataUrl(b) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(b); }); }
+  function newId() { return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function persistStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
+  function saveOwn(entry, files, kind) {
+    persistStorage();
+    var list = Array.prototype.slice.call(files || []);
+    return list.reduce(function (p, f) {
+      return p.then(function () { return fileToBlob(f, 1600); }).then(function (b) {
+        return idbDo("readwrite", function (s) { return s.put({ id: newId(), entry: entry, status: kind === "context" ? "VERIFIED_CONTEXT" : "VERIFIED_EXACT", origin: "own", label: "", credit: "Your PS5 screenshot", page: "", blob: b, added: Date.now() }); });
+      });
+    }, Promise.resolve()).then(function () { return loadMedia(); }).then(function () { return list.length; });
+  }
+  function importPack(text) {
+    var d; try { d = JSON.parse(text); } catch (e) { return Promise.reject(new Error("That file isn't a picture pack")); }
+    if (!d || d.app !== "leonida-image-pack" || !Array.isArray(d.images)) return Promise.reject(new Error("That file isn't a Leonida picture pack"));
+    persistStorage();
+    var have = {}; Object.keys(MEDIA).forEach(function (k) { MEDIA[k].forEach(function (r) { if (r.sha) have[k + "|" + r.sha + "|" + r.status] = 1; }); });
+    var ok = 0, skipped = 0, recs = [];
+    d.images.forEach(function (im) {
+      var entry = String(im.entry || ""), status = String(im.status || "");
+      if (!BY[entry] || !SHOW_STATUS[status]) { skipped++; return; }
+      if (im.sha && have[entry + "|" + im.sha + "|" + status]) { skipped++; return; }
+      var b = dataUrlToBlob(im.data); if (!b) { skipped++; return; }
+      recs.push({ id: newId(), entry: entry, status: status, origin: im.own ? "own" : "pack", label: String(im.label || ""), credit: String(im.credit || ""),
+        page: /^https:\/\//.test(im.page || "") ? String(im.page) : "", sha: String(im.sha || ""), blob: b, added: Date.now() });
+      ok++;
+    });
+    return idbDo("readwrite", function (s) { var last; recs.forEach(function (r) { last = s.put(r); }); return last; })
+      .then(function () { return loadMedia(); }).then(function () { return { ok: ok, skipped: skipped }; });
+  }
+  function exportPack() {
+    return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) {
+      return Promise.all((all || []).map(function (r) {
+        return blobToDataUrl(r.blob).then(function (data) { return { entry: r.entry, shot: r.origin === "own" ? "ps5" : "pack", status: r.status, label: r.label, credit: r.credit, page: r.page, own: r.origin === "own", sha: r.sha || r.id, data: data }; });
+      }));
+    }).then(function (images) { return JSON.stringify({ app: "leonida-image-pack", v: 1, created: new Date().toISOString().slice(0, 10), images: images }); });
+  }
+  function picCoverage() {
+    var groups = [["Story", MISSIONS], ["Garage", VEH], ["Weapons", WEP], ["Activities", ACT]];
+    var rows = groups.map(function (g) { var n = g[1].filter(function (x) { return mainPic(x.id); }).length; return [g[0], n, g[1].length]; });
+    var chs = CHS.map(function (c) { var l = ALL.filter(function (x) { return x.ch === c.n; }); return ["Chapter " + c.n, l.filter(function (x) { return mainPic(x.id); }).length, l.length]; });
+    return rows.concat(chs);
+  }
+  // A picture that fails to load (removed file, storage cleared) never breaks the card.
   view.addEventListener("error", function (e) {
-    if (e.target.matches && e.target.matches(".item-photo img")) e.target.parentElement.hidden = true;
+    if (e.target.matches && e.target.matches(".item-photo img, .pic img")) (e.target.closest(".pic") || e.target.parentElement).hidden = true;
   }, true);
 
   /* ---------- storage (per device, per browser) ---------- */
@@ -536,7 +657,7 @@
     return '<article class="card' + (opts.num ? " numbered" : "") + (opts.side ? " side" : "") + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
       '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
       '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + "<span>" + esc(x.name) + "</span></span>" + (metaIn ? note + '<span class="meta">' + metaIn + CHEV + "</span>" : note.replace(/<\/span>$/, CHEV + "</span>")) + '<span class="reveal">Spoiler hidden, tap to show</span>' + itemPhoto(x) + "</button>" +
-      '<div class="more" hidden><dl>' + details + "</dl>" + look + upto + itemPhotoLink(x) + sources(x.src) + "</div></div>" +
+      '<div class="more" hidden><dl>' + details + "</dl>" + gallery(x) + look + upto + itemPhotoLink(x) + sources(x.src) + "</div></div>" +
       '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
   }
   function chips(name, opts, val, cls) {
@@ -688,7 +809,34 @@
       '<div id="helplist" class="helplist">' + HELP.map(function (hp) { return helpCard(hp, hp.id === focus); }).join("") + "</div>" +
       '<p class="small">Still stuck? Report it to Rockstar at <a href="https://support.rockstargames.com/" target="_blank" rel="noopener">support.rockstargames.com</a>.</p>';
   }
-  var GUIDE_LINKS = [["help", "Stuck? Find what to do"], ["howto", "How to use this app"], ["protips", "Pro tips"], ["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
+  var picQueue = [], picKind = "exact", picUrl = "";
+  function picturesPage(back) {
+    var h = back + '<h1>Pictures</h1><p class="lede">Add pictures to any mission, car, weapon or activity. They\'re saved on this phone only, work offline and are never uploaded.</p>';
+    if (idbFail) h += '<p class="panel alert">This browser won\'t let the app store pictures (private browsing can do this). Open it normally or from the home-screen icon.</p>';
+    if (picQueue.length) {
+      if (!picUrl) picUrl = URL.createObjectURL(picQueue[0]);
+      h += '<section class="panel assign"><h2>Which entry is this? <span class="small">(' + picQueue.length + " left)</span></h2>" +
+        '<img class="assign-img" src="' + esc(picUrl) + '" alt="Screenshot to assign">' +
+        chips("pickind", [["exact", "Shows the exact item"], ["context", "Shows the area"]], picKind) +
+        '<input type="search" id="picq" class="bigsearch" placeholder="Type a mission, car, weapon…" autocomplete="off" aria-label="Find the entry for this picture">' +
+        '<div id="picres" class="picres"></div><div class="row end"><button class="btn ghost" data-act="skippic">Skip this one</button><button class="textbtn" data-act="cancelpics">Stop</button></div></section>';
+    }
+    h += '<section class="panel"><h2>Add your PS5 screenshots</h2><p class="small" style="margin-top:0">Get them onto this phone with the PS App (or the PS5 share menu), then pick several at once. You\'ll match each one to an entry.</p><label class="btn">Choose screenshots<input type="file" id="picbulk" accept="image/*" multiple hidden></label></section>';
+    h += '<section class="panel"><h2>Import a picture pack</h2><p class="small" style="margin-top:0">A pack is a .json file made by the image tool on a computer, or exported from another phone. Only verified pictures are imported.</p><label class="btn ghost">Choose pack file<input type="file" id="picpack" accept=".json,application/json" hidden></label></section>';
+    var cov = picCoverage();
+    h += '<section class="panel"><h2>Coverage</h2><p class="small" style="margin-top:0">Entries with a main picture on this phone. ' + MEDIA_COUNT + ' pictures stored.</p><table>' +
+      cov.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "/" + r[2] + " (" + (r[2] ? Math.round(r[1] / r[2] * 100) : 0) + "%)</td></tr>"; }).join("") + "</table></section>";
+    h += '<section class="panel"><h2>Move or clear</h2><div class="row"><button class="btn ghost" data-act="exportpics"' + (MEDIA_COUNT ? "" : " disabled") + '>Export pictures as a pack</button><button class="btn danger" data-act="clearpics"' + (MEDIA_COUNT ? "" : " disabled") + '>Delete all pictures</button></div><p class="small">Your progress backup doesn\'t include pictures; export them separately.</p></section>';
+    return h;
+  }
+  function picResults() {
+    var box = document.getElementById("picres"), q = document.getElementById("picq"); if (!box || !q) return;
+    var t = norm(q.value.trim()), words = t.split(/\s+/).filter(Boolean);
+    var hits = words.length ? ALL.filter(function (x) { var n = norm(x.name + " " + (x.where || "")); return words.every(function (w) { return n.indexOf(w) >= 0; }); }).slice(0, 8) : [];
+    box.innerHTML = hits.map(function (x) { return '<button class="res" data-act="assignpic" data-entry="' + esc(x.id) + '"><b>' + esc(x.name) + "</b><span>" + ({ mission: "Story", garage: "Garage", weapons: "Weapons", activities: "Activities" })[x.kind] + ", " + chLabel(x.ch) + "</span></button>"; }).join("") || (words.length ? '<p class="small">No match. Try one word.</p>' : "");
+  }
+  function nextPic() { if (picUrl) URL.revokeObjectURL(picUrl); picUrl = ""; picQueue.shift(); }
+  var GUIDE_LINKS = [["help", "Stuck? Find what to do"], ["pictures", "Pictures"], ["howto", "How to use this app"], ["protips", "Pro tips"], ["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
   function more(sub) {
     if (!sub) {
       return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/' + (g[0] === "help" ? "" : "more/") + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked Unverified comes from a single guide or from guides that disagree.</p>";
@@ -717,6 +865,7 @@
         '<section class="panel"><h3 style="margin-top:0">Android (Chrome)</h3><ol class="steps"><li>Open this page in <b>Chrome</b>.</li><li>Tap <b>Install app</b> below, or the ⋮ menu › <b>Add to Home screen</b> / <b>Install app</b>.</li></ol><button class="btn" data-act="install" id="installBtn"' + (deferred ? "" : " hidden") + '>Install app</button></section>' +
         '<p class="small">After the first visit it works offline. Your ticks stay on that phone; the home-screen app and the browser tab on iPhone keep separate progress, so pick one and stick with it (or move progress with a backup).</p>';
     }
+    if (sub === "pictures") return picturesPage(back);
     if (sub === "sources") {
       var keys = Object.keys(D.SOURCES);
       return back + '<h1>Sources & credits</h1><p class="lede">Every entry links its sources. Built from launch-period guides; patches can move spawns. Unverified means single source or conflicting sources.</p><div class="panel"><ul style="padding-left:18px;margin:0">' +
@@ -775,6 +924,7 @@
   view.addEventListener("click", function (e) {
     var t = e.target.closest("[data-act],[data-f]");
     if (!t) return;
+    if (t.dataset.f === "pickind") { picKind = t.dataset.v; rerender(); return; }
     if (t.dataset.f === "chapter") { S.set.chapter = t.dataset.v; S.set.welcomed = true; save(); rerender(); return; }
     if (t.dataset.f) {
       var page = parse().tab, f = ui(page);
@@ -808,6 +958,30 @@
         toast(prev.length + " missions ticked", function () { prev.forEach(function (x) { delete S.done[x.id]; }); save(); rerender(); });
       });
     }
+    else if (act === "rmpic") {
+      var pid = t.dataset.pid;
+      confirmBox("Remove this picture?", "It's deleted from this phone.", "Remove", function () {
+        idbDo("readwrite", function (st) { return st.delete(pid); }).then(loadMedia).then(function () { rerender(); toast("Picture removed"); });
+      });
+    }
+    else if (act === "assignpic") {
+      var f = picQueue[0], ent = t.dataset.entry; if (!f) return;
+      saveOwn(ent, [f], picKind).then(function () { nextPic(); rerender(); toast("Added to " + BY[ent].name); var q2 = document.getElementById("picq"); if (q2) q2.focus(); })
+        .catch(function (err) { toast(err.message || "Couldn't save that picture"); });
+    }
+    else if (act === "skippic") { nextPic(); rerender(); }
+    else if (act === "cancelpics") { while (picQueue.length) nextPic(); rerender(); }
+    else if (act === "exportpics") {
+      exportPack().then(function (txt) {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.download = "leonida-pictures.json";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); toast("Picture pack saved");
+      }).catch(function () { toast("Couldn't export pictures"); });
+    }
+    else if (act === "clearpics") {
+      confirmBox("Delete all pictures?", "Every picture on this phone is removed. Your ticks stay.", "Delete", function () {
+        idbDo("readwrite", function (st) { return st.clear(); }).then(loadMedia).then(function () { rerender(); toast("Pictures deleted"); });
+      });
+    }
     else if (act === "undo") { if (undoFn) { var u = undoFn; undoFn = null; u(); document.getElementById("toast").hidden = true; } }
     else if (act === "revealch") { revealed["ch" + t.dataset.ch] = true; rerender(); }
     else if (act === "spoiler") { S.set.spoiler = !S.set.spoiler; save(); rerender(); }
@@ -819,11 +993,26 @@
     else if (act === "install" && deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; render(); }); }
   });
   view.addEventListener("input", function (e) {
+    if (e.target.id === "picq") { picResults(); return; }
     if (e.target.id !== "helpq") return;
     var v = e.target.value.trim(), list = helpMatches(v), box = document.getElementById("helplist");
     box.innerHTML = list.length ? list.map(function (hp, i) { return helpCard(hp, v && i === 0); }).join("") : '<p class="empty">No answer for that yet. Try fewer words, or search everything with the search button at the top.</p>';
   });
   view.addEventListener("change", function (e) {
+    var tg = e.target;
+    if (tg.dataset && tg.dataset.addpic && tg.files && tg.files.length) {
+      var ent = tg.dataset.addpic, n = tg.files.length;
+      saveOwn(ent, tg.files, "exact").then(function () { rerender(); var c = document.getElementById("i-" + ent); if (c) openCard(c, true); toast(n > 1 ? n + " pictures added" : "Picture added"); })
+        .catch(function (err) { toast(err.message || "Couldn't save that picture"); });
+      return;
+    }
+    if (tg.id === "picbulk" && tg.files && tg.files.length) { picQueue = picQueue.concat(Array.prototype.slice.call(tg.files)); rerender(); setTimeout(function () { var q3 = document.getElementById("picq"); if (q3) q3.focus(); }, 50); return; }
+    if (tg.id === "picpack" && tg.files && tg.files[0]) {
+      toast("Importing pictures…");
+      tg.files[0].text().then(importPack).then(function (r) { rerender(); toast(r.ok + " pictures imported" + (r.skipped ? ", " + r.skipped + " skipped" : "")); })
+        .catch(function (err) { toast(err.message || "Import failed"); });
+      return;
+    }
     if (e.target.id === "chSel") { S.set.chapter = e.target.value; save(); rerender(); toast("Current chapter updated"); }
     if (e.target.id === "impFile" && e.target.files[0]) {
       var r = new FileReader(); r.onload = function () { importText(String(r.result)); }; r.readAsText(e.target.files[0]);
@@ -932,5 +1121,6 @@
   }
 
   render();
+  loadMedia().then(function () { if (MEDIA_COUNT || (window.LC_MEDIA || []).length) rerender(); });
 })();
 

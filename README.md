@@ -86,3 +86,35 @@ The app was tested with Playwright, using iPhone 13 and Pixel 7 emulation. The c
 - Chapters 4 and 5 have less missable and unique-item research than Chapters 1–3.
 - Items marked UNVERIFIED should be checked in-game, and patches may move spawns.
 
+
+
+## Pictures
+
+The app only shows pictures that have been checked. Web thumbnails found earlier are listed in `images/audit-2026-12-04.json` as NEEDS_REVIEW and are **not displayed**; their source pages are still linked under "Reference page".
+
+Pictures come from three places:
+
+1. **Your own PS5 screenshots.** More › Pictures › Choose screenshots, then match each one to an entry. Or open any card and tap "Add your screenshot".
+2. **Picture packs** made on a computer with the image tool (below), imported under More › Pictures.
+3. **`js/media.js`**: pictures cleared for redistribution, deployed with the site.
+
+Pictures from 1 and 2 are stored in the browser's IndexedDB on that device only. They work offline and are never uploaded or committed. Use "Export pictures as a pack" to move them to another phone.
+
+### Image tool (run on your own computer)
+
+Needs Node and Python 3 with Pillow (`pip install pillow`).
+
+```
+node tools/build_manifest.js              # images/manifest.csv: every picture the guide needs (408 slots)
+# fill image_url, source_page, creator in manifest.csv for the rows you've found
+python tools/leonida_images.py fetch      # downloads listed images into media-local/ (git-ignored)
+python tools/leonida_images.py audit      # media-local/audit/index.html + contact sheets: look at every image
+python tools/leonida_images.py set v-firebug:exact VERIFIED_EXACT --reason "matches in-game model"
+python tools/leonida_images.py ps5 ~/Pictures/PS5     # then fill media-local/ps5-assign.csv
+python tools/leonida_images.py ps5 --apply
+python tools/leonida_images.py status     # coverage by status
+python tools/leonida_images.py pack       # media-local/leonida-image-pack.json → import on the phone
+python tools/leonida_images.py publish    # only rows with permission=redistributable go into the site
+```
+
+Statuses: VERIFIED_EXACT (can be the main picture), VERIFIED_CONTEXT, OFFICIAL_ARTWORK, NEEDS_REVIEW, REJECTED, MISSING. Only the first three are ever shown. `media-local/` and packs are git-ignored so nothing without redistribution permission is pushed.

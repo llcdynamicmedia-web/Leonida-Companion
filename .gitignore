@@ -1,0 +1,4 @@
+media-local/
+*.pack.json
+leonida-image-pack.json
+__pycache__/
