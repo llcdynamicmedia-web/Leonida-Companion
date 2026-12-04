@@ -465,6 +465,7 @@
   function addWebRecs() {
     WEB_IDS.forEach(function (k) {
       var v = WEB[k], p = ITEM_PHOTOS[k]; if (v !== "exact" && v !== "context") return;
+      if ((MEDIA[k] || []).some(function (r) { return r.origin === "pack" && r.source === p.image; })) return;
       addRec({ id: "web-" + k, entry: k, status: v === "exact" ? "VERIFIED_EXACT" : "VERIFIED_CONTEXT", label: "", credit: p.credit || "Web", page: p.page || "", url: p.image, origin: "web" });
     });
   }
@@ -472,9 +473,12 @@
     Object.keys(MEDIA).forEach(function (k) { MEDIA[k].forEach(function (r) { if (r.blob && r.url) URL.revokeObjectURL(r.url); }); });
     MEDIA = {}; MEDIA_COUNT = 0;
     (window.LC_MEDIA || []).forEach(function (m, i) { addRec({ id: "site-" + i, entry: m.entry, status: m.status, label: m.label, credit: m.credit, page: m.page, url: m.src, origin: "site" }); });
-    addWebRecs();
-    return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) { (all || []).forEach(addRec); mediaReady = true; })
-      .catch(function () { idbFail = true; mediaReady = true; });
+    return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) {
+      (all || []).forEach(addRec);
+    }).catch(function () { idbFail = true; }).then(function () {
+      addWebRecs();
+      mediaReady = true;
+    });
   }
   function rank(r) { return (r.status === "VERIFIED_EXACT" ? 0 : 3) + (r.origin === "own" ? 1 : 0); }
   function mainPic(id) {
@@ -493,7 +497,7 @@
     if (list.length) {
       h += '<div class="pic-row">' + list.map(function (r) {
         var tag = r.origin === "own" ? "Your screenshot" : r.status === "VERIFIED_EXACT" ? "Exact match" : r.status === "OFFICIAL_ARTWORK" ? "Official artwork" : "Context";
-        return '<figure class="pic"><img src="' + esc(r.url) + '" alt="' + esc((r.label || x.name)) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption><b>' + tag + "</b>" +
+        return '<figure class="pic"><button type="button" class="pic-view" aria-label="View full image: ' + esc(r.label || x.name) + '"><img src="' + esc(r.url) + '" alt="' + esc((r.label || x.name)) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button><figcaption><b>' + tag + "</b>" +
           (r.label && r.origin !== "own" ? "<span>" + esc(r.label) + "</span>" : "") +
           (r.credit ? "<span>" + (r.page && /^https:\/\//.test(r.page) ? '<a href="' + esc(r.page) + '" target="_blank" rel="noopener">' + esc(r.credit) + "</a>" : esc(r.credit)) + "</span>" : "") +
           (r.origin === "web" ? '<button class="textbtn sm" data-act="unweb" data-entry="' + esc(r.entry) + '">Hide this picture</button>' : r.origin !== "site" ? '<button class="textbtn sm" data-act="rmpic" data-pid="' + esc(r.id) + '">Remove</button>' : "") + "</figcaption></figure>";
@@ -549,7 +553,7 @@
       if (im.sha && have[entry + "|" + im.sha + "|" + status]) { skipped++; return; }
       var b = dataUrlToBlob(im.data); if (!b) { skipped++; return; }
       recs.push({ id: newId(), entry: entry, status: status, origin: im.own ? "own" : "pack", label: String(im.label || ""), credit: String(im.credit || ""),
-        page: /^https:\/\//.test(im.page || "") ? String(im.page) : "", sha: String(im.sha || ""), blob: b, added: Date.now() });
+        page: /^https:\/\//.test(im.page || "") ? String(im.page) : "", source: String(im.source || ""), permission: String(im.permission || ""), sha: String(im.sha || ""), blob: b, added: Date.now() });
       ok++;
     });
     return idbDo("readwrite", function (s) { var last; recs.forEach(function (r) { last = s.put(r); }); return last; })
@@ -558,7 +562,7 @@
   function exportPack() {
     return idbDo("readonly", function (s) { return s.getAll(); }).then(function (all) {
       return Promise.all((all || []).map(function (r) {
-        return blobToDataUrl(r.blob).then(function (data) { return { entry: r.entry, shot: r.origin === "own" ? "ps5" : "pack", status: r.status, label: r.label, credit: r.credit, page: r.page, own: r.origin === "own", sha: r.sha || r.id, data: data }; });
+        return blobToDataUrl(r.blob).then(function (data) { return { entry: r.entry, shot: r.origin === "own" ? "ps5" : "pack", status: r.status, label: r.label, credit: r.credit, page: r.page, source: r.source, permission: r.permission, own: r.origin === "own", sha: r.sha || r.id, data: data }; });
       }));
     }).then(function (images) { return JSON.stringify({ app: "leonida-image-pack", v: 1, created: new Date().toISOString().slice(0, 10), images: images }); });
   }
@@ -1099,6 +1103,24 @@
     });
   }
 
+  var viewer = document.getElementById("picture-viewer");
+  var viewerImage = viewer.querySelector("img");
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest(".pic-view");
+    if (!button) return;
+    var img = button.querySelector("img");
+    if (!img.naturalWidth) return;
+    viewerImage.alt = img.alt;
+    viewerImage.src = img.currentSrc || img.src;
+    viewer.showModal();
+  });
+  viewer.addEventListener("click", function (e) {
+    if (e.target === viewer) viewer.close();
+  });
+  viewer.addEventListener("close", function () {
+    viewerImage.removeAttribute("src");
+  });
+
   /* ---------- modal + toast ---------- */
   var modal = document.getElementById("modal"), okFn = null, lastFocus = null;
   function confirmBox(title, text, ok, fn) {
@@ -1159,7 +1181,7 @@
   q.addEventListener("input", doSearch);
   res.addEventListener("click", function (e) { var a = e.target.closest("a"); if (a && !a.closest(".src")) { sbox.hidden = true; } });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { if (!modal.hidden) closeModal(); else if (!sbox.hidden) closeSearch(); }
+    if (e.key === "Escape" && !viewer.open) { if (!modal.hidden) closeModal(); else if (!sbox.hidden) closeSearch(); }
     if (e.key === "/" && sbox.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }
   });
 

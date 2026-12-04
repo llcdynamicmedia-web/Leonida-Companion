@@ -306,3 +306,10 @@ input.bigsearch{width:100%;min-height:54px;margin:0 0 12px;background:var(--bone
 .btn[disabled]{opacity:.45}
 .wr-name{display:flex;flex-direction:column;gap:2px;margin:0 0 10px}.wr-name b{font-size:18px;color:var(--bone)}.wr-name span{color:var(--mute);font-size:14px}
 .wr-btns{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}.wr-btns .btn{width:100%}
+
+.pic-view{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.pic-view:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.picture-viewer{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:12px;border:0;background:#101015;color:#fff;box-sizing:border-box}
+.picture-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;justify-items:center}
+.picture-viewer form{justify-self:end}
+.picture-viewer img{width:100%;height:100%;object-fit:contain}

@@ -294,22 +294,30 @@ def showable(meta):
         if r["status"] not in SHOWABLE or not r.get("local_file") or not (ROOT / r["local_file"]).exists(): continue
         if r["entry_id"] in sup:  # characters/locations appear as context on the entries they support
             name, ids = sup[r["entry_id"]]
-            for i in ids: out.append((r, i, "VERIFIED_CONTEXT", name))
+            for i in ids: out.append((r, i, "VERIFIED_CONTEXT", r["what_to_show"] or name))
         else:
             out.append((r, r["entry_id"], r["status"], ""))
-    return out
+    unique = {}
+    for row, entry, status, label in out:
+        key = (entry, row.get("sha256") or row["local_file"])
+        if key not in unique or status == "VERIFIED_EXACT":
+            unique[key] = (row, entry, status, label)
+    return list(unique.values())
 
 
 def cmd_pack(a):
     Image = need_pillow(); meta = load()
     items = []
+    encoded = {}
     for r, entry, status, label in showable(meta):
-        data = encode(ROOT / r["local_file"], Image)
+        path = r["local_file"]
+        if path not in encoded:
+            encoded[path] = base64.b64encode(encode(ROOT / path, Image)).decode()
         items.append({"entry": entry, "shot": r["shot"], "status": status, "label": label or r["what_to_show"],
-                      "credit": r.get("creator") or "", "page": r.get("source_page") or "", "video": r.get("video_url") or "",
+                      "credit": r.get("creator") or "", "page": r.get("source_page") or "", "source": r.get("image_url") or "", "video": r.get("video_url") or "",
                       "timestamp": r.get("video_timestamp") or "", "permission": r.get("permission") or "unknown",
                       "own": r["shot"] == "ps5", "sha": r.get("sha256") or "",
-                      "data": "data:image/webp;base64," + base64.b64encode(data).decode()})
+                      "data": "data:image/webp;base64," + encoded[path]})
     if not items: sys.exit("Nothing verified yet. Review images in media-local/audit/index.html and mark them VERIFIED_EXACT first.")
     out = LOCAL / "leonida-image-pack.json"
     out.write_text(json.dumps({"app": "leonida-image-pack", "v": 1, "created": time.strftime("%Y-%m-%d"), "images": items}), encoding="utf-8")
