@@ -37,6 +37,12 @@ async def run(p, devname):
     ok(f"[{tag}] mission expands", await pg.locator(".chapter .card .more").first.is_visible())
     hrefs = await pg.locator(".chapter .card .more").first.locator(".look a").evaluate_all("a=>a.map(x=>x.href)")
     ok(f"[{tag}] photo + video links", len(hrefs) == 2 and "google.com/search?tbm=isch" in hrefs[0] and "youtube.com/results" in hrefs[1] and "GTA%206" in hrefs[0], hrefs)
+    # header title goes Home
+    await pg.goto(BASE + "#/weapons"); await pg.wait_for_timeout(200)
+    await pg.click(".brand"); await pg.wait_for_timeout(300)
+    ok(f"[{tag}] title opens Home", (await pg.evaluate("location.hash")) == "#/home")
+    await pg.evaluate("window.scrollTo(0, 800)"); await pg.click(".brand"); await pg.wait_for_timeout(900)
+    ok(f"[{tag}] title on Home scrolls to top", await pg.evaluate("window.scrollY") < 5)
     # spoilers shown by default (v1.8)
     await pg.goto(BASE + "#/story/5"); await pg.wait_for_selector("#ch5")
     ok(f"[{tag}] later chapter shown by default", "Hidden until" not in (await pg.locator("#ch5 .ct").inner_text()) and await pg.locator("#ch5 .postcard.locked").count() == 0)
