@@ -389,3 +389,22 @@ input.bigsearch{width:100%;min-height:54px;margin:0 0 12px;background:var(--bone
 .head.has-pic .item-photo img{object-fit:cover}
 .head[aria-expanded=true] .item-photo{display:none}
 .head.has-pic[aria-expanded=true]{grid-template-columns:minmax(0,1fr)}
+
+/* swipe between chapters on the story banner */
+.pc-swipe{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pc-swipe .postcard{transition:transform .22s ease-out;will-change:transform}
+.pc-row{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 2px}
+.pc-nav{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.pc-nav::before{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 0 2.5px 2.5px;transform:rotate(45deg);margin-left:4px}
+.pc-nav.next::before{transform:rotate(-135deg);margin-left:-4px}
+.pc-nav.off::before{display:none}
+.pc-nav:active{background:var(--dusk2)}
+.pc-nav:focus-visible{outline:2px solid var(--mango);outline-offset:2px}
+.pc-dots{display:flex;gap:7px}
+.pc-dots i{width:7px;height:7px;border-radius:50%;background:rgba(246,238,230,.3)}
+.pc-dots i.on{background:var(--mango);width:20px;border-radius:4px}
+@keyframes pcInNext{from{transform:translateX(40%);opacity:.3}to{transform:none;opacity:1}}
+@keyframes pcInPrev{from{transform:translateX(-40%);opacity:.3}to{transform:none;opacity:1}}
+.postcard.in-next{animation:pcInNext .26s ease-out}
+.postcard.in-prev{animation:pcInPrev .26s ease-out}
+@media (prefers-reduced-motion:reduce){.postcard.in-next,.postcard.in-prev{animation:none}.pc-swipe .postcard{transition:none}}

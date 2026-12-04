@@ -849,7 +849,11 @@
     var hidden = isSpoiler({ ch: ch.n, id: "_" });
     var nextUp = ms.filter(function (m) { return !S.done[m.id]; })[0];
     h += '<section class="chapter" id="ch' + ch.n + '">';
-    h += postcard(ch, ms, "", hidden);
+    h += '<div class="pc-swipe" data-ch="' + ch.n + '">' + postcard(ch, ms, "", hidden) + '<div class="pc-row">' +
+      (ch.n > 1 ? '<a class="pc-nav prev" href="#/story/' + (ch.n - 1) + '" aria-label="Chapter ' + (ch.n - 1) + '"></a>' : '<span class="pc-nav off"></span>') +
+      '<div class="pc-dots" aria-hidden="true">' + CHS.map(function (x) { return "<i" + (x.n === ch.n ? ' class="on"' : "") + "></i>"; }).join("") + "</div>" +
+      (ch.n < CHS.length ? '<a class="pc-nav next" href="#/story/' + (ch.n + 1) + '" aria-label="Chapter ' + (ch.n + 1) + '"></a>' : '<span class="pc-nav off"></span>') +
+      "</div></div>";
     if (hidden) {
       h += '<section class="panel"><h2>No spoilers yet</h2><p class="small" style="margin-top:0">You haven\'t reached Chapter ' + ch.n + ' yet, so its missions are hidden.</p><button class="btn ghost" data-act="revealch" data-ch="' + ch.n + '">Show Chapter ' + ch.n + "</button></section>";
     }
@@ -983,6 +987,7 @@
     else if (r.tab === "activities") h = listPage("activities", "Activities", "Robberies, side missions, encounters and collectibles", ACT, [["robbery", "Robberies"], ["side", "Side missions"], ["encounter", "Encounters"], ["collectible", "Collectibles"], ["secret", "Secrets"]]);
     else h = more(r.sub);
     view.innerHTML = h;
+    if (swipeDir) { var pc = view.querySelector(".pc-swipe .postcard"); if (pc) pc.classList.add(swipeDir > 0 ? "in-next" : "in-prev"); swipeDir = 0; }
     document.querySelectorAll(".tabbar a").forEach(function (a) { if (a.dataset.tab === (r.tab === "help" ? "more" : r.tab)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.getElementById("topSub").textContent = "Chapter " + curCh() + ": " + CHS[curCh() - 1].area;
     if (r.tab === "help" && r.focus) {
@@ -996,6 +1001,33 @@
   }
   function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
   window.addEventListener("hashchange", render);
+  /* Swipe the chapter banner left/right to change chapter. Vertical scrolling is left alone. */
+  var sw = null, swipeDir = 0;
+  view.addEventListener("touchstart", function (e) {
+    var box = e.target.closest && e.target.closest(".pc-swipe");
+    if (!box || e.touches.length !== 1) { sw = null; return; }
+    sw = { box: box, card: box.querySelector(".postcard"), x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, lock: 0 };
+  }, { passive: true });
+  view.addEventListener("touchmove", function (e) {
+    if (!sw) return;
+    var dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+    if (!sw.lock) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.lock = Math.abs(dx) > Math.abs(dy) ? 1 : -1; }
+    if (sw.lock < 0) return;
+    var n = +sw.box.dataset.ch, edge = (dx > 0 && n === 1) || (dx < 0 && n === CHS.length);
+    sw.dx = dx; sw.card.style.transition = "none";
+    sw.card.style.transform = "translateX(" + (edge ? dx / 4 : dx) + "px)";
+  }, { passive: true });
+  view.addEventListener("touchend", function () {
+    if (!sw) return;
+    var s0 = sw; sw = null;
+    var n = +s0.box.dataset.ch, to = s0.dx < -60 ? n + 1 : s0.dx > 60 ? n - 1 : n;
+    if (s0.lock > 0 && to !== n && to >= 1 && to <= CHS.length) {
+      swipeDir = to > n ? 1 : -1;
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (e2) {}
+      location.hash = "#/story/" + to;
+    } else { s0.card.style.transition = ""; s0.card.style.transform = ""; }
+  });
+  view.addEventListener("touchcancel", function () { if (sw) { sw.card.style.transform = ""; sw = null; } });
   document.querySelector(".brand").addEventListener("click", function (e) {
     if (location.hash === "#/home" || location.hash === "") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
