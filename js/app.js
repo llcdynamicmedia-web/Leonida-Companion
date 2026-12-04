@@ -40,7 +40,7 @@
   var CHS = D.chapters;
   var HELP = D.help || [];
   function helpCard(hp, open) {
-    return '<details class="help" id="h-' + esc(hp.id) + '"' + (open ? " open" : "") + '><summary><span>' + esc(hp.q) + "</span>" + (hp.status === "reported" ? '<span class="b unv">UNVERIFIED</span>' : "") + (hp.ch ? '<span class="b ch">Ch ' + hp.ch + "</span>" : "") + "</summary><ol>" +
+    return '<details class="help" id="h-' + esc(hp.id) + '"' + (open ? " open" : "") + '><summary><span>' + esc(hp.q) + "</span>" + (hp.status === "reported" ? '<span class="b unv">Unverified</span>' : "") + (hp.ch ? '<span class="b ch">Ch ' + hp.ch + "</span>" : "") + "</summary><ol>" +
       hp.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" + sources(hp.src) + "</details>";
   }
   function helpMatches(term) {
@@ -71,10 +71,10 @@
   function chLabel(n) { return n ? "Ch " + n : "Any time"; }
   function badges(x) {
     var b = '<span class="b ch">' + chLabel(x.ch) + "</span>";
-    if (x.miss === "hard") b += '<span class="b miss">MISSABLE</span>';
-    if (x.miss === "soft") b += '<span class="b soft">MAY CLOSE</span>';
-    if (x.status === "reported") b += '<span class="b unv">UNVERIFIED</span>';
-    if (x.cat === "garage") b += '<span class="b opt">GARAGE</span>';
+    if (x.miss === "hard") b += '<span class="b miss">Missable</span>';
+    if (x.miss === "soft") b += '<span class="b soft">May close</span>';
+    if (x.status === "reported") b += '<span class="b unv">Unverified</span>';
+    if (x.cat === "garage") b += '<span class="b opt">Garage</span>';
     return b;
   }
   function sources(keys) {
@@ -87,18 +87,18 @@
     opts = opts || {};
     var done = !!S.done[x.id], fav = !!S.fav[x.id], sp = isSpoiler(x);
     var details = "";
-    if (x.where) details += "<dt>WHERE</dt><dd>" + esc(x.where) + "</dd>";
-    if (x.how && x.kind !== "mission") details += "<dt>HOW</dt><dd>" + esc(x.how) + "</dd>";
-    if (x.kind === "mission") details += "<dt>CHAPTER</dt><dd>Chapter " + x.ch + " · " + esc(CHS[x.ch - 1].title) + "</dd>";
-    if (x.keep) details += "<dt>KEEP IT</dt><dd>" + esc(x.keep) + "</dd>";
-    if (x.status === "reported") details += '<dt>STATUS</dt><dd>Unverified: from a single guide, or guides disagree. Check it in your game.</dd>';
+    if (x.where) details += "<dt>Where</dt><dd>" + esc(x.where) + "</dd>";
+    if (x.how && x.kind !== "mission") details += "<dt>How</dt><dd>" + esc(x.how) + "</dd>";
+    if (x.kind === "mission") details += "<dt>Chapter</dt><dd>Chapter " + x.ch + " · " + esc(CHS[x.ch - 1].title) + "</dd>";
+    if (x.keep) details += "<dt>Keep it</dt><dd>" + esc(x.keep) + "</dd>";
+    if (x.status === "reported") details += '<dt>Status</dt><dd>Unverified: from a single guide, or guides disagree. Check it in your game.</dd>';
     var num = opts.num ? '<span class="num">' + opts.num + "</span>" : "";
     var note = x.kind === "mission" && x.how ? '<span class="note">' + esc(x.how) + "</span>" : "";
-    var nextB = opts.next ? '<span class="b next">NEXT UP</span>' : "";
+    var nextB = opts.next ? '<span class="b next">Next up</span>' : "";
     var upto = x.kind === "mission" && x.idx > 0 ? '<button class="btn ghost sm" data-act="upto">I\'m up to here: tick all earlier missions</button>' : "";
     return '<article class="card' + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
       '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
-      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + esc(x.name) + '</span>' + note + '<span class="meta">' + nextB + badges(x) + '<span class="chev" aria-hidden="true">Details</span></span><span class="reveal">Spoiler hidden · tap to reveal</span></button>' +
+      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + esc(x.name) + '</span>' + note + '<span class="meta">' + nextB + badges(x) + '<span class="chev" aria-hidden="true">Details</span></span><span class="reveal">Spoiler hidden, tap to show</span></button>' +
       '<div class="more" hidden><dl>' + details + "</dl>" + upto + sources(x.src) + "</div></div>" +
       '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
   }
@@ -124,7 +124,7 @@
   function listPage(page, title, lede, list, cats) {
     var f = ui(page);
     var shown = applyFilters(list, f);
-    var h = "<h1>" + title + "</h1><p class=\"lede\">" + lede + " · " + count(list) + " collected</p>";
+    var h = "<h1>" + title + "</h1><p class=\"lede\">" + lede + ". " + count(list) + " collected.</p>";
     var missChip = '<button class="chip warn" aria-pressed="' + (f.miss === "1") + '" data-f="miss" data-v="' + (f.miss === "1" ? "0" : "1") + '">Missable only</button>';
     h += '<div class="filters">' + chips("ch", CH_OPTS, f.ch) + chips("st", ST_OPTS, f.st).replace(/<\/div>$/, missChip + "</div>");
     if (cats) h += chips("cat", [["all", "All types"]].concat(cats), f.cat);
@@ -134,6 +134,43 @@
   }
 
   /* ---------- pages ---------- */
+  /* ---------- postcard scenes ---------- */
+  var SKIES = {
+    1: { sky: ["#36b6c4", "#ffd29d", "#ff8a65"], sun: "#fff1c9", sea: ["#1f7f93", "#16506a"], city: false },
+    2: { sky: ["#5d4480", "#ff9a5a", "#ffd07a"], sun: "#fff0c2", sea: ["#563767", "#2c1a3c"], city: false },
+    3: { sky: ["#3b1f6b", "#ff4f9a", "#ffb547"], sun: "#ffe7a6", sea: ["#2d1d63", "#170f3a"], city: true },
+    4: { sky: ["#10143f", "#5a2a8a", "#ff5c7a"], sun: "#ff9fb4", sea: ["#1b1450", "#0c0a26"], city: true },
+    5: { sky: ["#2a0f2e", "#b8325a", "#ff8a3d"], sun: "#ffd9a0", sea: ["#3a1430", "#1a0a1c"], city: false }
+  };
+  function palm(x, s, flip) {
+    var f = flip ? -1 : 1;
+    return '<g transform="translate(' + x + ' 220) scale(' + (s * f) + " " + s + ')" fill="#140b1f"><path d="M-3 0 C-2 -40 2 -80 10 -118 L15 -117 C8 -80 4 -40 4 0Z"/>' +
+      '<path d="M12 -118 C-10 -128 -34 -118 -46 -98 C-30 -112 -12 -116 10 -112Z"/><path d="M12 -118 C34 -132 58 -124 70 -104 C52 -116 34 -118 14 -112Z"/>' +
+      '<path d="M12 -118 C0 -142 -24 -146 -40 -138 C-22 -136 -6 -130 10 -116Z"/><path d="M12 -118 C26 -146 52 -150 64 -140 C46 -138 30 -132 14 -116Z"/>' +
+      '<path d="M12 -118 C18 -136 14 -150 6 -158 C10 -146 10 -132 10 -118Z"/></g>';
+  }
+  function scene(n) {
+    var k = SKIES[n] || SKIES[1], id = "g" + n;
+    var stripes = [118, 128, 137, 145].map(function (y, i) { return '<rect x="250" y="' + y + '" width="100" height="' + (3 + i) + '" fill="url(#' + id + 's)"/>'; }).join("");
+    var city = k.city ? '<g fill="#140b1f" opacity=".9">' + [[150, 112, 14], [166, 98, 12], [180, 120, 10], [192, 90, 16], [210, 108, 12], [224, 84, 14], [240, 116, 10], [252, 100, 12]].map(function (b) { return '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + (152 - b[1]) + '"/>'; }).join("") + "</g>" : "";
+    return '<svg class="scene" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + k.sky[0] + '"/><stop offset=".55" stop-color="' + k.sky[1] + '"/><stop offset="1" stop-color="' + k.sky[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + k.sea[0] + '"/><stop offset="1" stop-color="' + k.sea[1] + '"/></linearGradient></defs>' +
+      '<rect width="400" height="220" fill="url(#' + id + 's)"/><circle cx="300" cy="118" r="44" fill="' + k.sun + '"/>' + stripes + city +
+      '<rect y="152" width="400" height="68" fill="url(#' + id + 'w)"/>' +
+      [160, 170, 182, 196].map(function (y, i) { return '<rect x="' + (270 - i * 6) + '" y="' + y + '" width="' + (60 + i * 12) + '" height="2" rx="1" fill="' + k.sun + '" opacity="' + (0.55 - i * 0.1) + '"/>'; }).join("") +
+      palm(22, 1.05, false) + palm(396, 0.7, true) +
+      '<rect width="400" height="220" fill="#140b1f" opacity=".12"/></svg>';
+  }
+  function postcard(ch, list, href, locked) {
+    var tag = href ? "a" : "div";
+    return "<" + tag + ' class="postcard' + (locked ? " locked" : "") + '"' + (href ? ' href="' + href + '"' : "") + ">" + scene(ch.n) +
+      '<div class="pc-in"><span class="greet">Greetings from</span><span class="place">' + esc(ch.area) + "</span>" +
+      '<div class="pc-foot"><span class="pc-title">Chapter ' + ch.n + (locked ? "" : ": " + esc(ch.title)) + '</span><span class="stamp"><b>' + pct(list) + '%</b><span>done</span></span></div></div></' + tag + ">";
+  }
+  function road(p) { return '<div class="road" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><i style="width:' + p + '%"></i></div>'; }
+
+  /* ---------- pages ---------- */
   function home() {
     var c = curCh(), ch = CHS[c - 1];
     var chItems = ALL.filter(function (x) { return x.ch === c; });
@@ -141,52 +178,60 @@
     var nextMain = MISSIONS.filter(function (m) { return m.ch === c && !S.done[m.id]; })[0];
     var rank = function (x) { return (x.miss === "hard" ? 0 : 2) + (x.status === "reported" ? 1 : 0) + (/Ultimate Edition/.test(x.name) ? 4 : 0); };
     var todo = missables.slice().sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 3); if (nextMain) todo.push(nextMain);
-    var h = '<button class="askbar" data-act="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Stuck? Search what to do…</span></button>';
+    var h = "";
     if (!S.set.welcomed) {
-      h += '<section class="panel welcome"><h2 style="margin:0 0 6px">Welcome! Where are you in the story?</h2><p class="small" style="margin:0 0 12px">Pick your chapter so tips, warnings and spoiler protection match your game. You can change it any time.</p><div class="pick">' +
-        CHS.map(function (c) { return '<button class="btn ghost" data-act="pickch" data-ch="' + c.n + '">Chapter ' + c.n + "<small>" + esc(c.area) + "</small></button>"; }).join("") +
-        '</div><p class="small" style="margin:12px 0 0">Already partway through? In Story, open your current mission and tap <b>I\'m up to here</b> to tick everything before it.</p><div class="row end" style="margin-top:6px"><button class="textbtn" data-act="welcomed">Skip</button></div></section>';
+      h += '<section class="panel welcome"><h2>Where are you in the story?</h2><p class="small" style="margin:0 0 12px">Pick your chapter so tips, warnings and spoiler protection match your game.</p><div class="pick">' +
+        CHS.map(function (x) { return '<button class="btn" data-act="pickch" data-ch="' + x.n + '"><b>Chapter ' + x.n + "</b><small>" + esc(x.area) + "</small></button>"; }).join("") +
+        '<button class="btn ghost" data-act="welcomed"><b>Skip</b><small>Start at Chapter 1</small></button></div></section>';
     }
-    h += '<section class="panel hero"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="small">Chapter ' + c + " · " + esc(ch.area) + '</div><h2 style="margin:2px 0 0">' + esc(ch.title) + '</h2></div><div class="big">' + pct(chItems) + '%</div></div><div class="bar"><i style="width:' + pct(chItems) + '%"></i></div><div class="row" style="justify-content:space-between"><span class="small">' + count(chItems) + " this chapter · " + pct(ALL) + '% overall</span><a class="btn" href="#/story/' + c + '">Open chapter</a></div></section>';
+    h += postcard(ch, chItems, "#/story/" + c);
+    h += '<button class="askbar" data-act="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Stuck? Search what to do</span></button>';
     if (todo.length) {
-      h += '<section class="panel next"><h2 style="margin:0 0 8px">Do next</h2><div class="todo">' + todo.map(function (x) {
+      h += '<section class="panel"><h2>Do next</h2><div class="todo">' + todo.map(function (x) {
         var href = "#/" + (x.kind === "mission" ? "story/" + c : x.kind) + "?focus=" + esc(x.id);
-        return '<a class="todoi" href="' + href + '"><b>' + esc(x.name) + "</b><span>" + (x.kind === "mission" ? "Next main mission" : (x.miss === "hard" ? "Missable" : "May close") + " · before " + esc(ch.ponr)) + (x.status === "reported" ? " · unverified" : "") + "</span></a>";
-      }).join("") + "</div>" + (missables.length > 3 ? '<a class="textbtn" style="padding:0" href="#/story/' + c + '">See all ' + missables.length + " things to do before " + esc(ch.ponr) + " ›</a>" : "") + "</section>";
+        var cls = x.kind === "mission" ? "" : (x.miss === "hard" ? " m-hard" : " m-soft");
+        var why = x.kind === "mission" ? "Next main mission" : (x.miss === "hard" ? "Missable" : "May close") + " before " + esc(ch.ponr);
+        return '<a class="todoi' + cls + '" href="' + href + '"><span class="ti"><b>' + esc(x.name) + "</b><span>" + why + (x.status === "reported" ? ", unverified" : "") + "</span></span></a>";
+      }).join("") + "</div>" + (missables.length > 3 ? '<a class="textbtn" style="padding:0" href="#/story/' + c + '">See all ' + missables.length + " before " + esc(ch.ponr) + "</a>" : "") + "</section>";
     }
-    h += '<section class="panel"><h2 style="margin:0 0 8px">Common problems</h2><div class="todo">' + ["h-next-mission", "h-stalled", "h-save", "h-car-gone"].map(function (id) {
+    h += '<h2>Common problems</h2><div class="qchips">' + ["h-next-mission", "h-stalled", "h-save", "h-car-gone", "h-register", "h-money-gone"].map(function (id) {
       var hp = HELP.filter(function (x) { return x.id === id; })[0];
-      return hp ? '<a class="todoi" href="#/help?focus=' + id + '"><b>' + esc(hp.q) + "</b></a>" : "";
-    }).join("") + '</div><a class="textbtn" style="padding:0" href="#/help">All ' + HELP.length + " answers ›</a></section>";
+      return hp ? '<a class="qchip" href="#/help?focus=' + id + '">' + esc(hp.q) + "</a>" : "";
+    }).join("") + '<a class="qchip" href="#/help">All ' + HELP.length + " answers</a></div>";
     if (ch.tips && ch.tips.length) {
-      h += '<section class="panel tipbox"><h2 style="margin:0 0 6px">Chapter ' + c + ' tip</h2><p style="margin:0">' + esc(ch.tips[tipIndex(ch)][0]) + '</p><a class="textbtn" style="padding:0" href="#/story/' + c + '">All chapter ' + c + " tips ›</a></section>";
+      h += '<section class="panel tipbox" style="margin-top:14px"><h2>Tip for Chapter ' + c + '</h2><p>' + esc(ch.tips[tipIndex(ch)][0]) + '</p><a class="textbtn" style="padding:0" href="#/story/' + c + '">All ' + ch.tips.length + " tips</a></section>";
     }
-    h += '<h2>Collection</h2><div class="stats">' +
-      stat("Story missions", MISSIONS, "#/story") + stat("Vehicles & garages", VEH, "#/garage") + stat("Unique weapons", WEP, "#/weapons") + stat("Activities", ACT, "#/activities") + "</div>";
+    h += '<h2>Your collection</h2><div class="stats">' +
+      stat("Story", MISSIONS, "#/story") + stat("Cars & garages", VEH, "#/garage") + stat("Weapons", WEP, "#/weapons") + stat("Activities", ACT, "#/activities") + "</div>";
     h += '<h2>Playing chapter</h2>' + chips("chapter", [["auto", "Auto"]].concat(CHS.map(function (x) { return [String(x.n), "Ch " + x.n]; })), S.set.chapter) +
-      '<p class="small">Auto follows your story ticks. Badges: <span class="b miss">MISSABLE</span> lost at chapter end · <span class="b soft">MAY CLOSE</span> timed or hedged · <span class="b unv">UNVERIFIED</span> double-check in game.</p>';
+      '<p class="small">Auto follows your story ticks. <span class="b miss">Missable</span> is lost at chapter end, <span class="b soft">May close</span> is timed or hedged, <span class="b unv">Unverified</span> means double-check in game.</p>';
     return h;
   }
   function tipIndex(ch) { var d = new Date(); return (d.getDate() + ch.n) % ch.tips.length; }
-  function stat(label, list, href) { return '<a class="stat" href="' + href + '"><b>' + pct(list) + "%</b><span>" + label + " · " + count(list) + "</span></a>"; }
+  function stat(label, list, href) { return '<a class="stat" href="' + href + '"><b>' + pct(list) + "%</b><span>" + label + ", " + count(list) + "</span>" + road(pct(list)) + "</a>"; }
 
   function story(openCh) {
-    var c = curCh();
-    var h = '<h1>Story</h1><p class="lede">91 main missions in order, with optional jobs and points of no return. ' + count(MISSIONS) + " done.</p>";
-    CHS.forEach(function (ch) {
-      var ms = MISSIONS.filter(function (m) { return m.ch === ch.n; });
-      var extra = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && x.miss; });
-      var hidden = isSpoiler({ ch: ch.n, id: "_" });
-      var nextUp = ms.filter(function (m) { return !S.done[m.id]; })[0];
-      var open = openCh ? Number(openCh) === ch.n : ch.n === c;
-      h += '<details class="chapter" id="ch' + ch.n + '"' + (open ? " open" : "") + '><summary><span class="cn">CHAPTER ' + ch.n + " · " + esc(ch.area.toUpperCase()) + '</span><span class="ct">' + (hidden ? "Hidden until you get here" : esc(ch.title)) + '</span><span class="pc">' + pct(ms) + '%</span></summary><div class="chbody">';
-      if (hidden) h += '<p class="small">Spoiler-free mode hides later chapters. <button class="textbtn" data-act="revealch" data-ch="' + ch.n + '">Reveal Chapter ' + ch.n + "</button></p>";
-      h += '<details class="ponr"><summary><b>Point of no return: ' + (hidden ? "hidden" : esc(ch.ponr)) + "</b></summary>" + (hidden ? "Reveal the chapter to read it." : esc(ch.ponrNote) + sources(ch.src)) + "</details>";
-      if (!hidden && ch.tips) h += '<details class="tips"' + (ch.n === c ? " open" : "") + '><summary>Tips for this chapter (' + ch.tips.length + ")</summary><ul>" + ch.tips.map(function (t) { return "<li>" + esc(t[0]) + "</li>"; }).join("") + "</ul>" + sources([].concat.apply([], ch.tips.map(function (t) { return t[1]; })).filter(function (k, i, a) { return a.indexOf(k) === i; })) + "</details>";
-      if (extra.length) h += '<div class="sub">DO BEFORE YOU MOVE ON (' + count(extra) + ")</div><div class=\"list\">" + extra.map(function (x) { return card(x); }).join("") + "</div>";
-      h += '<div class="sub">MAIN MISSIONS (' + count(ms) + ')</div><div class="list">' + ms.map(function (m, i) { return card(m, { num: (i + 1) + ".", next: m === nextUp }); }).join("") + "</div></div></details>";
-    });
-    return h;
+    var c = curCh(), n = Number(openCh) || c, ch = CHS[n - 1] || CHS[0];
+    var h = '<h1>Story</h1><nav class="chtabs" aria-label="Chapters">' + CHS.map(function (x) {
+      var ms = MISSIONS.filter(function (m) { return m.ch === x.n; }), p = pct(ms);
+      return '<a class="chtab' + (p === 100 ? " full" : "") + '" href="#/story/' + x.n + '" aria-current="' + (x.n === ch.n) + '"><b>' + x.n + "</b><span>" + (p === 100 ? "Done" : p + "%") + "</span></a>";
+    }).join("") + "</nav>";
+    var ms = MISSIONS.filter(function (m) { return m.ch === ch.n; });
+    var extra = ALL.filter(function (x) { return x.ch === ch.n && x.kind !== "mission" && x.miss; });
+    var hidden = isSpoiler({ ch: ch.n, id: "_" });
+    var nextUp = ms.filter(function (m) { return !S.done[m.id]; })[0];
+    h += '<section class="chapter" id="ch' + ch.n + '"><span class="ct">' + (hidden ? "Hidden until you get here" : esc(ch.title)) + "</span>";
+    h += postcard(ch, ms, "", hidden);
+    if (hidden) {
+      h += '<section class="panel"><h2>No spoilers yet</h2><p class="small" style="margin-top:0">You haven\'t reached Chapter ' + ch.n + ' yet, so its missions are hidden.</p><button class="btn ghost" data-act="revealch" data-ch="' + ch.n + '">Show Chapter ' + ch.n + "</button></section>";
+    }
+    h += '<details class="ponr"><summary><b>Point of no return: ' + (hidden ? "hidden" : esc(ch.ponr)) + "</b></summary>" + (hidden ? "Show the chapter to read it." : esc(ch.ponrNote) + sources(ch.src)) + "</details>";
+    if (!hidden && ch.tips) h += '<details class="tips"' + (ch.n === c ? " open" : "") + "><summary>" + ch.tips.length + " tips for this chapter</summary><ul>" + ch.tips.map(function (t) { return "<li>" + esc(t[0]) + "</li>"; }).join("") + "</ul>" + sources([].concat.apply([], ch.tips.map(function (t) { return t[1]; })).filter(function (k, i, a) { return a.indexOf(k) === i; })) + "</details>";
+    if (extra.length) h += '<div class="sub">Do before you move on, ' + count(extra) + '</div><div class="list">' + extra.map(function (x) { return card(x); }).join("") + "</div>";
+    h += '<div class="sub">Main missions, ' + count(ms) + '</div><div class="list">' + ms.map(function (m, i) { return card(m, { num: (i + 1) + ".", next: m === nextUp }); }).join("") + "</div>";
+    var nx = CHS[ch.n];
+    if (nx) h += '<p style="text-align:center;margin-top:18px"><a class="btn ghost" href="#/story/' + nx.n + '">Chapter ' + nx.n + "</a></p>";
+    return h + "</section>";
   }
 
   function helpPage(focus) {
@@ -198,7 +243,7 @@
   var GUIDE_LINKS = [["help", "Stuck? Find what to do"], ["howto", "How to use this app"], ["protips", "Pro tips"], ["beginner", "Beginner's guide"], ["controls", "PS5 controls"], ["money", "Money management"], ["inventory", "Inventory & keeping things"], ["saving", "Saving & recovery"], ["settings", "Settings"], ["backup", "Backup & restore progress"], ["install", "Install on your phone"], ["sources", "Sources & credits"]];
   function more(sub) {
     if (!sub) {
-      return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/' + (g[0] === "help" ? "" : "more/") + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked UNVERIFIED comes from a single guide or from guides that disagree.</p>";
+      return '<h1>More</h1><p class="lede">Guides, settings and your progress backup.</p><nav class="menu">' + GUIDE_LINKS.map(function (g) { return '<a href="#/' + (g[0] === "help" ? "" : "more/") + g[0] + '">' + g[1] + "</a>"; }).join("") + '</nav><p class="small" style="margin-top:20px">Unofficial fan-made guide, not affiliated with Rockstar Games or Take-Two. Data last updated ' + esc(D.updated) + ". Information marked Unverified comes from a single guide or from guides that disagree.</p>";
     }
     var back = '<a class="back" href="#/more">‹ More</a>';
     var g = D.guides[sub];
@@ -226,7 +271,7 @@
     }
     if (sub === "sources") {
       var keys = Object.keys(D.SOURCES);
-      return back + '<h1>Sources & credits</h1><p class="lede">Every entry links its sources. Built from launch-period guides; patches can move spawns. UNVERIFIED means single source or conflicting sources.</p><div class="panel"><ul style="padding-left:18px;margin:0">' +
+      return back + '<h1>Sources & credits</h1><p class="lede">Every entry links its sources. Built from launch-period guides; patches can move spawns. Unverified means single source or conflicting sources.</p><div class="panel"><ul style="padding-left:18px;margin:0">' +
         keys.map(function (k) { var s = D.SOURCES[k]; return '<li style="margin:6px 0"><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + "</a></li>"; }).join("") + '</ul></div><p class="small">Grand Theft Auto VI is a trademark of Take-Two Interactive. This is an unofficial fan guide with no game images.</p>';
     }
     return back + '<p class="empty">Page not found.</p>';
@@ -257,7 +302,7 @@
     else h = more(r.sub);
     view.innerHTML = h;
     document.querySelectorAll(".tabbar a").forEach(function (a) { if (a.dataset.tab === (r.tab === "help" ? "more" : r.tab)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    document.getElementById("topSub").textContent = "Chapter " + curCh() + " · " + CHS[curCh() - 1].area;
+    document.getElementById("topSub").textContent = "Chapter " + curCh() + ": " + CHS[curCh() - 1].area;
     if (r.tab === "help" && r.focus) {
       var hel = document.getElementById("h-" + r.focus);
       if (hel) setTimeout(function () { hel.scrollIntoView({ block: "start" }); }, 30);
@@ -397,7 +442,7 @@
   function doSearch() {
     var term = norm(q.value.trim());
     if (term.length < 2) {
-      res.innerHTML = '<p class="sub">COMMON PROBLEMS</p>' + HELP.slice(0, 6).map(function (hp) { return helpCard(hp, false); }).join("") + '<p class="small" style="padding:6px 2px">Or search any mission, car, gun, place or tip.</p>';
+      res.innerHTML = '<p class="sub">Common problems</p>' + HELP.slice(0, 6).map(function (hp) { return helpCard(hp, false); }).join("") + '<p class="small" style="padding:6px 2px">Or search any mission, car, gun, place or tip.</p>';
       return;
     }
     var words = term.split(/\s+/);
@@ -415,9 +460,9 @@
       var href = x.kind === "mission" ? "#/story/" + x.ch + "?focus=" + x.id : "#/" + x.kind + "?focus=" + x.id;
       return '<a class="res" href="' + href + '"><b>' + (sp ? "Hidden (Chapter " + x.ch + " spoiler)" : esc(x.name)) + "</b><span>" + label[x.kind] + " · " + chLabel(x.ch) + (x.miss === "hard" ? " · Missable" : "") + "</span></a>";
     }).join("") + gh.map(function (g) { return '<a class="res" href="#/more/' + g.k + '"><b>' + esc(g.title) + "</b><span>Guide</span></a>"; }).join("");
-    var helpOut = hh.length ? '<p class="sub">WHAT TO DO</p>' + hh.map(function (hp, i) { return helpCard(hp, i === 0); }).join("") : "";
-    var tipOut = tips.length ? '<p class="sub">TIPS</p>' + tips.slice(0, 6).map(function (t) { var sp = S.set.spoiler && t.c.n > curCh() && !revealed["ch" + t.c.n]; return '<a class="res" href="#/story/' + t.c.n + '"><b>' + (sp ? "Hidden (Chapter " + t.c.n + " tip)" : esc(t.t)) + "</b><span>Chapter " + t.c.n + " tip</span></a>"; }).join("") : "";
-    var itemOut = out ? '<p class="sub">MISSIONS, CARS, GUNS & MORE</p>' + out : "";
+    var helpOut = hh.length ? '<p class="sub">What to do</p>' + hh.map(function (hp, i) { return helpCard(hp, i === 0); }).join("") : "";
+    var tipOut = tips.length ? '<p class="sub">Tips</p>' + tips.slice(0, 6).map(function (t) { var sp = S.set.spoiler && t.c.n > curCh() && !revealed["ch" + t.c.n]; return '<a class="res" href="#/story/' + t.c.n + '"><b>' + (sp ? "Hidden (Chapter " + t.c.n + " tip)" : esc(t.t)) + "</b><span>Chapter " + t.c.n + " tip</span></a>"; }).join("") : "";
+    var itemOut = out ? '<p class="sub">Missions, cars, guns and more</p>' + out : "";
     res.innerHTML = (helpOut + tipOut + itemOut) || '<p class="empty">No matches. Try fewer words, or open <a href="#/help">Stuck? Find what to do</a>.</p>';
   }
   function openSearch() { sbox.hidden = false; q.value = ""; doSearch(); setTimeout(function () { q.focus(); }, 30); }

@@ -32,6 +32,7 @@ On iPhone, the home-screen app and Safari keep separate progress. Use the same o
 ```
 index.html            app shell, bottom navigation
 css/app.css           all styles
+fonts/                Big Shoulders Display + Atkinson Hyperlegible (SIL OFL, bundled for offline)
 js/data.js            ALL gameplay data (edit this to add discoveries)
 js/app.js             app logic: routing, rendering, filters, search, storage
 sw.js                 service worker (offline cache)

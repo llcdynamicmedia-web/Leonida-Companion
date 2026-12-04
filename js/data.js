@@ -352,7 +352,7 @@ window.LC_DATA = {
     { id:"h-app", q:"How do I use this app?", k:"app help chapter tick progress backup spoiler", steps:[
       "Home › Playing chapter: set where you are.",
       "Story: tick missions; “I'm up to here” ticks everything before one.",
-      "Red MISSABLE items must be done before the chapter ends.",
+      "Red “Missable” items must be done before the chapter ends.",
       "Progress stays on this phone. More › Backup moves it."
     ], status:"verified", src:[] }
   ],
@@ -361,8 +361,8 @@ window.LC_DATA = {
   guides: {
     howto: { title:"How to use this app", src:[], blocks:[
       ["1. Tell it where you are", ["Home › “Where are you in the story?” picks your chapter. In Story, open any mission and tap “I'm up to here” to tick everything before it in one go."]],
-      ["2. Follow the Story tab", ["Missions are in order. The NEXT UP badge marks your next one. Each chapter starts with its tips and its point of no return."]],
-      ["3. Clear the red badges before a finale", ["MISSABLE = confirmed lost when the chapter ends. MAY CLOSE = timed, or sources hedge. UNVERIFIED = one guide only or guides disagree, so double-check in game."]],
+      ["2. Follow the Story tab", ["Missions are in order. The orange “Next up” badge marks your next one. Each chapter starts with its tips and its point of no return."]],
+      ["3. Clear the red badges before a finale", ["“Missable” is confirmed lost when the chapter ends. “May close” is timed, or sources hedge. “Unverified” means one guide only or guides disagree, so double-check in game."]],
       ["4. Tick and star", ["Tap the box to tick something off (Undo appears for a few seconds). Tap the star to keep a short list under Favorites."]],
       ["5. Your progress stays on this phone", ["No account. Use More › Backup to move it to a new phone."]]
     ]},
@@ -378,7 +378,7 @@ window.LC_DATA = {
       ["Save often, by hand", ["There is no mission replay. Keep a manual save before every point of no return and before story choices.", "You can't save during a mission or the prologue."]],
       ["Bank your money", ["Cash in your pocket is lost when you die or get busted. Deposit at ATMs into BuckMe.", "Family Savings can never be withdrawn, but it can never be lost either."]],
       ["Keep the cars you like", ["Stolen cars aren't yours until you register them. That starts with Moses in Chapter 2.", "Scan a car with the WAiNK phone app to see its tracker and registration price."]],
-      ["Check this app before each finale", ["Every chapter page lists what you lose when the chapter ends. Red badges mean confirmed missable."]]
+      ["Check this app before each finale", ["Every chapter page lists what you lose when the chapter ends. Red “Missable” badges mean confirmed lost."]]
     ]},
     controls: { title:"PS5 controls (Default layout)", src:["gtabase_controls","gamerfuzion_controls","thegameswiki_controls","insider_controls"], note:"Layouts can change with patches and there are Classic and Left-Handed schemes. Check Settings › Controls in game.", rows:[
       ["Move / look","Left stick / right stick"],["Run (Default)","Click L3"],["Jump / climb","Square"],["Aim / shoot on foot","L2 / R2"],["Holster & loadout","Hold L1"],["Melee: punch / block","Square / Cross"],["Accelerate / brake","R2 / L2"],["Phone","D-pad up"],["Map","Touch pad"],["Pause","Options"],["Switch Jason / Lucia","Hold D-pad right + R1 (when the story allows)"]
