@@ -82,7 +82,7 @@ async def run(p, dev):
        "1 pictures imported, 5 skipped" in await pg.inner_text("#toast"),
        await pg.inner_text("#toast"))
     await pg.goto(BASE+"#/garage?focus=v-firebug")
-    await pg.wait_for_selector("#i-v-firebug .item-photo img")
+    await pg.wait_for_selector("#i-v-firebug .item-photo img", state="attached")
     ok(t+" valid row survives mixed pack", await pg.locator("#i-v-firebug .pic").count() == 1)
     await b.close()
 async def main():
