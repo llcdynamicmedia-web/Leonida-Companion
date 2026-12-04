@@ -7,6 +7,436 @@
   var KEY = "leonida-companion:v1";
   var view = document.getElementById("view");
 
+  // External reference media: show verified matches, with source-page fallback.
+  var ITEM_PHOTOS = {
+  "v-moses-sultan": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/moses-sultan.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/moses-sultan",
+    "credit": "GTABase"
+  },
+  "v-firebug": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/firebug-dominator.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/firebug-dominator",
+    "credit": "GTABase"
+  },
+  "v-tj-caracara": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/truth-and-justice-caracara.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/truth-justice-caracara",
+    "credit": "GTABase"
+  },
+  "v-smuggler-caracara": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/smuggler-caracara.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/smuggler-caracara",
+    "credit": "GTABase"
+  },
+  "v-cheater-rebel": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/busted-cheater-rebel.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/busted-cheater-rebel",
+    "credit": "GTABase"
+  },
+  "v-circles-youga": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/circles-of-hell-youga.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/circles-of-hell-youga",
+    "credit": "GTABase"
+  },
+  "v-ghost-cruiser": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/ghost-cruiser.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/ghost-cruiser",
+    "credit": "GTABase"
+  },
+  "v-love-buggy": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/love-buggy-outlaw.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/love-buggy-outlaw",
+    "credit": "GTABase"
+  },
+  "v-squalo": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/shining-sea-squalo.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/shining-sea-squalo",
+    "credit": "GTABase"
+  },
+  "v-lovefist": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/love-fist-youga.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/love-fist-youga",
+    "credit": "GTABase"
+  },
+  "w-donnie-38": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/donnies-h-l-38.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/donnies-h-l-38",
+    "credit": "GTABase"
+  },
+  "w-marabunta": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/marabunta-grande-hobo.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/marabunta-grande-hobo",
+    "credit": "GTABase"
+  },
+  "w-gutterball": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/gutterball-moreland-850.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/gutterball-moreland-850",
+    "credit": "GTABase"
+  },
+  "w-scrapper": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/scrapper-vf5c.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/scrapper-vf5c",
+    "credit": "GTABase"
+  },
+  "w-vatra-kolt": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/kolt-associates-vatra.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/kolt-associates-vatra",
+    "credit": "GTABase"
+  },
+  "w-kolt-556": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/kolt-associates-556.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/kolt-associates-556",
+    "credit": "GTABase"
+  },
+  "w-clunker-556": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/clunker-556.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/clunker-556",
+    "credit": "GTABase"
+  },
+  "w-nachtdurst": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/darknite-drifter.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/darknite-drifter",
+    "credit": "GTABase"
+  },
+  "w-bronto": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/buntosaurus-bat.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/brontasaurus-bat",
+    "credit": "GTABase"
+  },
+  "w-final-chapter": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/final-chapter-kvga-12.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/final-chapter-kvga-12",
+    "credit": "GTABase"
+  },
+  "w-monty-1992": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/montys-1922.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/montys-1992",
+    "credit": "GTABase"
+  },
+  "w-gil-kalinga": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/gils-kalinga-50.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/gils-kalinga-50",
+    "credit": "GTABase"
+  },
+  "w-sm69-bret": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/killtelligence-sm-69.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/killtelligence-sm-69",
+    "credit": "GTABase"
+  },
+  "w-akulus-kingfishers": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/kingfishers-akulus.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/kingfishers-akulus",
+    "credit": "GTABase"
+  },
+  "w-lowpoint-nipper": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/low-point-nipper-38.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/low-point-nipper-38",
+    "credit": "GTABase"
+  },
+  "w-pete-kz59": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/petes-kz-59.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/petes-kz-59",
+    "credit": "GTABase"
+  },
+  "w-furry-dw9": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/furry-dw-9.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/furry-dw-9",
+    "credit": "GTABase"
+  },
+  "w-iron-oak": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/iron-oak-wcr1.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/iron-oak-wcr-1",
+    "credit": "GTABase"
+  },
+  "w-little-cuba-hind": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/little-cuba-hind-3.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/little-cuba-hind",
+    "credit": "GTABase"
+  },
+  "w-cockroach": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/cockroach-xtreme-556.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/cockroach-xtreme-556",
+    "credit": "GTABase"
+  },
+  "w-black-eagle": {
+    "image": "https://www.gtabase.com/images/gta-6/weapons/black-eagle-import-m306-tmr.jpg",
+    "page": "https://www.gtabase.com/gta-6/weapons/black-eagle-import-m306-tmr",
+    "credit": "GTABase"
+  },
+  "a-new-look": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/new-look.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/new-look",
+    "credit": "GTABase"
+  },
+  "a-pick-up-gun": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/pick-up-a-gun-2.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/pick-up-a-gun",
+    "credit": "GTABase"
+  },
+  "a-shirley-scooter": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/steal-the-scooter.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/steal-the-scooter",
+    "credit": "GTABase"
+  },
+  "v-growler": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/vanessas-growler.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/vanessas-growler",
+    "credit": "GTABase"
+  },
+  "v-dominator-buggy": {
+    "image": "https://www.gtabase.com/images/gta-6/vehicles/standouts/wymans-dominator-buggy.jpg",
+    "page": "https://www.gtabase.com/gta-6/vehicles/wymans-dominator-buggy",
+    "credit": "GTABase"
+  },
+  "v-impound": {
+    "image": "https://www.gtabase.com/images/Impound%20Mini.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/impounded-vehicle",
+    "credit": "GTABase"
+  },
+  "a-shirley-rum": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/get-shirleys-rum.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/get-shirleys-rum",
+    "credit": "GTABase"
+  },
+  "a-yago-race": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/race-against-yago.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/race-against-yago",
+    "credit": "GTABase"
+  },
+  "a-kyle": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/side-missions/check-out-mckittrick-farm.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/check-out-mckittrick-farm",
+    "credit": "GTABase"
+  },
+  "a-thrillbillies": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/thrillbillies.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/thrillbillies",
+    "credit": "GTABase"
+  },
+  "a-halifax": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/dubious-provenance.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/dubious-provenance",
+    "credit": "GTABase"
+  },
+  "a-boobie-bricks": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/bricked-up.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/bricked-up",
+    "credit": "GTABase"
+  },
+  "a-club-scenes": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/top-billing.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/top-billing",
+    "credit": "GTABase"
+  },
+  "a-find-felipe": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/bad-driver.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/bad-driver",
+    "credit": "GTABase"
+  },
+  "a-veteran-hunted": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/side-missions/veteran-hunted.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/veteran-hunted",
+    "credit": "GTABase"
+  },
+  "a-free-call": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/pick-up-shayna.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/this-is-a-free-call-from",
+    "credit": "GTABase"
+  },
+  "a-avery-pawn": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/hit-avery-pawn.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/hit-avery-pawn",
+    "credit": "GTABase"
+  },
+  "a-kingpin": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/hit-kingpin-bowling.jpg",
+    "page": "https://www.gtabase.com/gta-6/missions/hit-kingpin-bowling",
+    "credit": "GTABase"
+  },
+  "a-moses-cars": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/side-missions/steal-vehicles-for-moses.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/steal-vehicles-for-moses",
+    "credit": "GTABase"
+  },
+  "a-money-is": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/thats-where-the-money-is.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/thats-where-the-money-is",
+    "credit": "GTABase"
+  },
+  "a-missing-persons": {
+    "image": "https://www.gtabase.com/images/gta-6/missions/side-missions/missing-person.jpg",
+    "page": "https://www.gtabase.com/gta-6/strangers/missing-person",
+    "credit": "GTABase"
+  },
+  "a-c1-cash": {
+    "image": "https://gta6legit.com/img/gta-6-missables-what-happens-to-your-money-at-the-end-of-chapter-1.jpg",
+    "page": "https://gta6legit.com/gta-6-missables/",
+    "credit": "GTA 6 Legit"
+  },
+  "a-wyman-dominator": {
+    "image": "https://static.beebom.com/wp-content/uploads/2026/11/Wyman-Dominator-Quest-Rev-the-Engine-in-GTA-6-chapter-2.jpg?w=1024",
+    "page": "https://beebom.com/gta-6-chapter-2-missables-items/",
+    "credit": "Beebom"
+  },
+  "a-necklace": {
+    "image": "https://static.beebom.com/wp-content/uploads/2026/11/Pay-Rent-Early-in-GTA-6-Chapter-2.jpg?w=1024",
+    "page": "https://beebom.com/gta-6-chapter-2-missables-items/",
+    "credit": "Beebom"
+  },
+  "a-motel-cards": {
+    "image": "https://static.beebom.com/wp-content/uploads/2026/11/Victor-Maravilla-Collectible-Missable-Card-GTA-6-Chapter-2.jpg?w=1024",
+    "page": "https://beebom.com/gta-6-chapter-2-missables-items/",
+    "credit": "Beebom"
+  },
+  "g-mitchell": {
+    "image": "https://www.gta-xtreme.com/gta-6/location-images/locations-v1/discover-garages-mitchell-auto-center.jpg",
+    "page": "https://www.gta-xtreme.com/gta-6/locations/garages",
+    "credit": "GTA Xtreme"
+  },
+  "g-pg-station": {
+    "image": "https://www.gta-xtreme.com/gta-6/location-images/locations-v1/gta-6-garages-port-gellhorn-station-garage-map.jpg",
+    "page": "https://www.gta-xtreme.com/gta-6/locations/garages",
+    "credit": "GTA Xtreme"
+  },
+  "g-thompson": {
+    "image": "https://www.gta-xtreme.com/gta-6/location-images/locations-v1/gta-6-garages-thompson-court-garage-map.jpg",
+    "page": "https://www.gta-xtreme.com/gta-6/locations/garages",
+    "credit": "GTA Xtreme"
+  },
+  "g-ne15": {
+    "image": "https://www.gta-xtreme.com/gta-6/location-images/locations-v1/gta-6-garages-ne-15th-street-garage-map.jpg",
+    "page": "https://www.gta-xtreme.com/gta-6/locations/garages",
+    "credit": "GTA Xtreme"
+  },
+  "a-motel-books": {
+    "image": "https://static.beebom.com/wp-content/uploads/2026/11/GTA-6-Chapter-2-missable-Help-Me-Help-You-Help-Me-Magazine.jpg?w=1024",
+    "page": "https://beebom.com/gta-6-chapter-2-missables-items/",
+    "credit": "Beebom"
+  },
+  "a-bret-decks": {
+    "image": "https://howtovideogame.com/wp-content/uploads/2026/11/gta-6-bret-target-decks-capture-1.webp",
+    "page": "https://howtovideogame.com/gta-6-bret-target-decks/",
+    "credit": "How To Video Game"
+  },
+  "a-minigolf": {
+    "image": "https://static.allthings.how/wp-content/uploads/2026/11/02-help-mini-golf.webp",
+    "page": "https://allthings.how/gta-6-golf-course-locations-mini-golf/",
+    "credit": "All Things How"
+  },
+  "v-yhotel": {
+    "page": "https://allthings.how/gta-6-y-hotel-guide/",
+    "credit": "All Things How"
+  },
+  "g-paradise": {
+    "page": "https://askgtavi.com/discoveries/paradise-garage",
+    "credit": "Ask GTA VI"
+  },
+  "a-cowboy-hat": {
+    "image": "https://static.beebom.com/wp-content/uploads/2026/11/GTA-6-Arthurs-Hat.jpg?w=1024",
+    "page": "https://beebom.com/gta-6-arthur-morgans-hat/",
+    "credit": "Beebom"
+  },
+  "v-ganado-retro": {
+    "page": "https://sixcentral.co.uk/guides/gta6-ganado-retro-build",
+    "credit": "SixCentral"
+  },
+  "g-shore-court": {
+    "page": "https://gta6guider.com/properties/shore-court-garage",
+    "credit": "GTA6Guider"
+  },
+  "v-ue-enduro": {
+    "page": "https://gta6-japan.com/en/guides/ultimate-edition-vehicles-unlock/?lang=en",
+    "credit": "GTA6 Japan"
+  },
+  "v-containers": {
+    "page": "https://www.pcgamer.com/games/grand-theft-auto/gta-6-kit-car-locations/",
+    "credit": "PC Gamer"
+  },
+  "v-hustler": {
+    "page": "https://www.videogameschronicle.com/guide/gta-6-dubious-provenance-walkthrough-should-you-trust-halifax/",
+    "credit": "VGC"
+  },
+  "w-gullet-vf5": {
+    "page": "https://gtafieldguide.com/discoveries/giant-crab-pelican-valley-outpost/",
+    "credit": "GTA VI Field Guide"
+  },
+  "a-balcony": {
+    "page": "https://askgtavi.com/discoveries/meditate-with-lucia",
+    "credit": "Ask GTA VI"
+  },
+  "a-how-do-i-look": {
+    "page": "https://leonidadaily.com/walkthroughs/how-do-i-look/",
+    "credit": "Leonida Daily"
+  },
+  "a-kolt-ops": {
+    "page": "https://www.pcgamer.com/games/grand-theft-auto/gta-6-unique-weapons/",
+    "credit": "PC Gamer"
+  },
+  "a-weed-front": {
+    "page": "https://thebasedotaku.com/guides/gta-6-backroom-weed-front-walkthrough/",
+    "credit": "The Based Otaku"
+  },
+  "a-pg-safe-codes": {
+    "page": "https://www.pcgamer.com/games/grand-theft-auto/gta-6-brooks-boatworks-safe-code/",
+    "credit": "PC Gamer"
+  },
+  "a-ufo": {
+    "page": "https://www.pcgamer.com/games/grand-theft-auto-6/gta-6-alien-ufo-location/",
+    "credit": "PC Gamer"
+  },
+  "a-bayside-mags": {
+    "page": "https://www.gta6zoom.com/en/maps/gta-6-magazines-books-comics-map-locations/",
+    "credit": "GTA6Zoom"
+  },
+  "a-gang-ops": {
+    "page": "https://www.powerpyx.com/gta-6-all-illegal-gang-operations-locations/",
+    "credit": "PowerPyx"
+  },
+  "a-bank-jobs": {
+    "page": "https://www.pcgamer.com/games/grand-theft-auto/gta-6-vault-how-to-open/",
+    "credit": "PC Gamer"
+  },
+  "a-card-sets": {
+    "page": "https://gtatown.com/map/cards",
+    "credit": "GTA Town"
+  },
+  "a-mags": {
+    "page": "https://www.gta6zoom.com/en/maps/gta-6-magazines-books-comics-map-locations/",
+    "credit": "GTA6Zoom"
+  },
+  "a-underwater": {
+    "page": "https://maps.tildrix.dev/en/gta-6/underwater-discoveries",
+    "credit": "Tildrix"
+  },
+  "a-meditation": {
+    "page": "https://www.gtabase.com/gta-6/map/?feature=meditation",
+    "credit": "GTABase"
+  },
+  "a-flamingos": {
+    "page": "https://gtadb.net/gta-6-map/interactive/?category=collectibles&type=cocaine-flamingos",
+    "credit": "GTADB"
+  },
+  "a-hoops": {
+    "page": "https://meowdb.com/gta6/collectibles/basketball-hoops",
+    "credit": "NiaMeowDB"
+  }
+};
+  function itemPhoto(x) {
+    var p = ITEM_PHOTOS[x.id];
+    if (!p || !p.image) return "";
+    return '<span class="item-photo"><img src="' + esc(p.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>';
+  }
+  function itemPhotoLink(x) {
+    var p = ITEM_PHOTOS[x.id];
+    if (!p || !p.page) return "";
+    return '<div class="photo-credit"><a href="' + esc(p.page) + '" target="_blank" rel="noopener noreferrer">' + (p.image ? "See photos / source" : "View reference guide") + '</a><small>' + esc(p.credit) + '</small></div>';
+  }
+  // A blocked or unavailable external thumbnail leaves the card and source link usable.
+  view.addEventListener("error", function (e) {
+    if (e.target.matches && e.target.matches(".item-photo img")) e.target.parentElement.hidden = true;
+  }, true);
+
   /* ---------- storage (per device, per browser) ---------- */
   var mem = null;
   function blank() { return { done: {}, fav: {}, set: { spoiler: true, chapter: "auto", welcomed: false }, ui: {} }; }
@@ -102,8 +532,8 @@
     var upto = x.kind === "mission" && x.idx > 0 ? '<button class="btn ghost sm" data-act="upto">I\'m up to here: tick all earlier missions</button>' : "";
     return '<article class="card' + (opts.num ? " numbered" : "") + (opts.side ? " side" : "") + (done ? " done" : "") + (sp ? " spoil" : "") + '" id="i-' + esc(x.id) + '" data-id="' + esc(x.id) + '">' +
       '<button class="tick" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(sp ? "item" : x.name) + ' done" data-act="tick"></button>' +
-      '<div><button class="head" aria-expanded="false" data-act="open"><span class="name">' + num + "<span>" + esc(x.name) + "</span></span>" + (metaIn ? note + '<span class="meta">' + metaIn + CHEV + "</span>" : note.replace(/<\/span>$/, CHEV + "</span>")) + '<span class="reveal">Spoiler hidden, tap to show</span></button>' +
-      '<div class="more" hidden><dl>' + details + "</dl>" + upto + sources(x.src) + "</div></div>" +
+      '<div><button class="head" aria-expanded="false" data-act="open">' + itemPhoto(x) + '<span class="name">' + num + "<span>" + esc(x.name) + "</span></span>" + (metaIn ? note + '<span class="meta">' + metaIn + CHEV + "</span>" : note.replace(/<\/span>$/, CHEV + "</span>")) + '<span class="reveal">Spoiler hidden, tap to show</span></button>' +
+      '<div class="more" hidden><dl>' + details + "</dl>" + upto + itemPhotoLink(x) + sources(x.src) + "</div></div>" +
       '<button class="fav" aria-pressed="' + fav + '" aria-label="Favorite" data-act="fav">' + STAR + "</button></article>";
   }
   function chips(name, opts, val, cls) {
@@ -287,7 +717,7 @@
     if (sub === "sources") {
       var keys = Object.keys(D.SOURCES);
       return back + '<h1>Sources & credits</h1><p class="lede">Every entry links its sources. Built from launch-period guides; patches can move spawns. Unverified means single source or conflicting sources.</p><div class="panel"><ul style="padding-left:18px;margin:0">' +
-        keys.map(function (k) { var s = D.SOURCES[k]; return '<li style="margin:6px 0"><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + "</a></li>"; }).join("") + '</ul></div><p class="small">Grand Theft Auto VI is a trademark of Take-Two Interactive. This is an unofficial fan guide with no game images.</p>';
+        keys.map(function (k) { var s = D.SOURCES[k]; return '<li style="margin:6px 0"><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + "</a></li>"; }).join("") + '</ul></div><p class="small">Grand Theft Auto VI is a trademark of Take-Two Interactive. This is an unofficial fan guide. External reference images remain on their original hosts and are credited on each card.</p>';
     }
     return back + '<p class="empty">Page not found.</p>';
   }
@@ -500,3 +930,4 @@
 
   render();
 })();
+
