@@ -414,3 +414,20 @@ input.bigsearch{width:100%;min-height:54px;margin:0 0 12px;background:var(--bone
 h1{text-wrap:balance}
 .head.has-pic .name>span:not(.num){min-width:0;overflow-wrap:break-word}
 @media (max-width:380px){.head.has-pic{display:block}.head.has-pic .item-photo{display:none}}
+
+/* polish pass */
+#view.enter{animation:pageIn .18s ease-out}
+@keyframes pageIn{from{opacity:.001;transform:translateY(6px)}}
+.item-photo img,.pic img,.pc-art{opacity:0;transition:opacity .3s ease}
+.item-photo img.ok,.pic img.ok,.pc-art.ok{opacity:1}
+.item-photo,.pic img{background:linear-gradient(100deg,#211b2b 30%,#2b2338 50%,#211b2b 70%) 0 0/300% 100%;animation:shimmer 1.4s linear infinite}
+.item-photo:has(img.ok),.pic img.ok{animation:none;background:#211b2b}
+@keyframes shimmer{to{background-position:-300% 0}}
+.chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+.chips+.chips{margin-top:-2px}
+.head:active{background:rgba(255,255,255,.035);border-radius:10px}
+.head{transition:background .15s}
+.pic-row{padding-right:16px;scroll-padding-left:0}
+.pic{box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.card.flash{animation:flash 1.6s ease}
+@media (prefers-reduced-motion:reduce){#view.enter{animation:none}.item-photo,.pic img{animation:none}.item-photo img,.pic img,.pc-art{transition:none}}

@@ -997,8 +997,12 @@
       var el = document.getElementById("i-" + r.focus);
       if (el) { openCard(el, true); el.classList.add("flash"); setTimeout(function () { el.scrollIntoView({ block: "center" }); }, 30); }
     } else if (r.tab !== lastTab) { window.scrollTo(0, 0); }
-    lastTab = r.tab;
+    if (r.tab !== lastTab || r.sub !== lastSub) { view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter"); }
+    lastTab = r.tab; lastSub = r.sub;
   }
+  var lastSub;
+  /* Pictures fade in once loaded instead of popping in. */
+  document.addEventListener("load", function (e) { var t = e.target; if (t.tagName === "IMG") t.classList.add("ok"); }, true);
   function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
   window.addEventListener("hashchange", render);
   /* Swipe the chapter banner left/right to change chapter. Vertical scrolling is left alone. */
